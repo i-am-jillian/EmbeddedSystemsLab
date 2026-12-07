@@ -1,0 +1,8 @@
+.DS_Store
+node_modules/
+SOURCE_INVENTORY.md
+sources/
+cse321-progress*.json
+*.pdf
+*.pptx
+*.docx

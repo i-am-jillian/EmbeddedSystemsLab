@@ -1,0 +1,112 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { chromium } = require(process.env.CSE321_PLAYWRIGHT || 'playwright');
+const url = process.env.CSE321_URL || 'http://127.0.0.1:8765/';
+const snapshot = process.env.CSE321_SNAPSHOT;
+async function click(page, name) { await page.getByRole('button',{name,exact:true}).click(); }
+async function nav(page, name) { await page.getByRole('navigation').getByRole('link',{name,exact:true}).click(); }
+async function has(locator) { await locator.waitFor({state:'visible'}); }
+(async () => {
+  const browser=await chromium.launch({
+    executablePath:process.env.CSE321_CHROME || undefined,headless:true
+  });
+  try {
+    const context=await browser.newContext({viewport:{width:1280,height:950},acceptDownloads:true});
+    const page=await context.newPage();
+    page.setDefaultTimeout(7500);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const ready=await page.goto(url);
+    assert.equal(ready.status(),200);
+    await has(page.getByRole('heading',{name:'Get ready for your final'}));
+    if(snapshot) await page.screenshot({path:path.join(snapshot,'lab-home.png'),fullPage:true});
+    page.on('dialog',async d=>d.accept());
+    await click(page,'Start course diagnostic');
+    await has(page.getByRole('heading',{name:'Question 1 of 35'}));
+    assert.equal(await page.getByText('Rubric review',{exact:true}).count(),0);
+    await page.getByLabel('Your answer').fill('Trace pin to ISR to Ready task to GPIO. Measure edge-to-output delay against the deadline.');
+    await page.getByLabel('Confidence').selectOption('Very confident');
+    await click(page,'Submit answer');
+    await has(page.getByRole('heading',{name:'Rubric review'}));
+    await page.getByRole('checkbox').first().check();
+    await click(page,'Save rubric score');
+    await has(page.getByRole('heading',{name:'Partially correct · 50%'}));
+    await click(page,'Next question');
+    await has(page.getByRole('heading',{name:'Question 2 of 35'}));
+    await nav(page,'Evaluation');
+    for(const mode of ['Full course diagnostic','Individual lecture','Topic-specific','Hardware identification','FreeRTOS','Numerical calculation','Embedded C and code','Weak concepts','Random mixed topics','Custom']) {
+      await click(page,mode);
+      await has(page.getByRole('heading',{name:mode,exact:true}));
+    }
+    await click(page,'Numerical calculation');
+    await page.getByLabel('Questions').fill('1');
+    await click(page,'Start evaluation');
+    await page.getByLabel('Your answer').fill('999999999');
+    await page.getByLabel('Confidence').selectOption('Very confident');
+    await click(page,'Show hint');
+    assert.equal(await page.locator('.hints li').count(),1);
+    await click(page,'Submit answer');
+    await has(page.getByRole('heading',{name:'Incorrect · 0%'}));
+    await click(page,'See results');
+    await has(page.getByRole('heading',{name:'Confidence versus accuracy'}));
+    await click(page,'Review mistakes');
+    await has(page.getByRole('heading',{name:'Missed and hinted responses'}));
+    await click(page,'Retry incorrect concepts');
+    await has(page.getByRole('heading',{name:'Question 1 of 1'}));
+    await nav(page,'Simulations');
+    await page.getByRole('link',{name:'GPIO register bench',exact:true}).click();
+    await click(page,'b3');
+    await click(page,'Toggle direction');
+    await click(page,'Toggle latch');
+    await has(page.getByText('PB3 · Output HIGH',{exact:true}));
+    await page.getByRole('link',{name:'Timer and waveform bench',exact:true}).click();
+    await has(page.locator('canvas'));
+    await page.getByRole('button',{name:'10',exact:true}).click();
+    await has(page.getByText(/Period 10 ms/));
+    await page.getByRole('link',{name:'Preemptive scheduler',exact:true}).click();
+    await has(page.locator('.cells'));
+    await page.getByRole('link',{name:'MCU and Uno R4 board',exact:true}).click();
+    await click(page,'Tilt right');
+    await has(page.locator('.angle-2'));
+    if(snapshot) await page.screenshot({path:path.join(snapshot,'lab-simulation.png'),fullPage:true});
+    await nav(page,'Flashcards');
+    await click(page,'Reveal answer');
+    await click(page,'Known');
+    assert.ok(JSON.parse(await page.evaluate(()=>localStorage.getItem('cse321.embedded-systems-lab.v1'))).cards.outcomes);
+    await nav(page,'Practice Problems');
+    await page.getByLabel('Topic').selectOption('Timing');
+    await click(page,'Start guided set');
+    await has(page.getByRole('heading',{name:/Question 1 of/}));
+    await nav(page,'Mock Final');
+    await page.getByLabel('Questions').fill('5');
+    await page.getByLabel('Minutes').fill('2');
+    await click(page,'Start timed exam');
+    await page.getByLabel('Question 2',{exact:true}).click();
+    await page.reload();
+    await has(page.getByRole('heading',{name:'Question 2 of 5'}));
+    assert.equal(await page.getByText('Rubric review',{exact:true}).count(),0);
+    await click(page,'Submit exam');
+    await has(page.getByRole('heading',{name:'Mock Final',exact:true}));
+    await nav(page,'Mock Final');
+    await page.getByLabel('Questions').fill('5');
+    await page.getByLabel('Minutes').fill('1');
+    await click(page,'Start timed exam');
+    await page.clock.install();
+    await page.clock.fastForward(61000);
+    await has(page.getByText(/Time expired/));
+    await nav(page,'Progress');
+    const dl=page.waitForEvent('download');
+    await click(page,'Export progress');
+    const file=await (await dl).path();
+    await page.locator('#import').setInputFiles(file);
+    await has(page.getByText('Progress imported.',{exact:true}));
+    await page.reload();
+    await has(page.getByRole('heading',{name:'Evaluation history'}));
+    const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1});
+    await mobile.goto(url);
+    assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),390);
+    if(snapshot) await mobile.screenshot({path:path.join(snapshot,'lab-mobile.png'),fullPage:true});
+    assert.deepEqual(errors,[]);
+    console.log('Chrome passed: all evaluation setups, independent rubric and objective results, hints, targeted retry, 4 visual labs, flashcards, practice, timed mock persistence and expiry, export/import, and mobile width.');
+  } finally { await browser.close(); }
+})().catch(error=>{ console.error(error); process.exitCode=1; });
