@@ -1,6 +1,6 @@
 export const labNames = {
   mcu:'MCU and Uno R4 board', bits:'GPIO register bench', wave:'Timer and waveform bench',
-  schedule:'Preemptive scheduler', context:'Context switch', bus:'Serial transactions',
+  tta:'Static schedule explorer', schedule:'Preemptive scheduler', context:'Context switch', bus:'Serial transactions',
   path:'Sensor-to-actuator path', race:'Shared counter race'
 };
 const state = {};
@@ -84,6 +84,23 @@ export function labView(id,q,answer,solution=false) {
       '<span>High time (ms)</span>'+[1,2,3,4].map(n=>option(id,'high',n,n,n===high)).join('')+'</div>':'')+
       '<canvas class="wave" width="720" height="152" data-period="'+period+'" data-high="'+high+'" aria-label="A square pulse train. The first high segment ends at '+high+' milliseconds. The next rising edge occurs at '+period+' milliseconds."></canvas>'+
       ((!q||solution)?'<p class="lab-readout">Period '+period+' ms · Pulse width '+high+' ms · '+(1000/period).toFixed(2)+' Hz · '+(100*high/period).toFixed(1)+'% duty cycle</p>':'<p>Horizontal axis in milliseconds.</p>');
+  }
+  if (id==='tta') {
+    if(q?.type==='timeline') {
+      const fill=solution?q.answer:(Array.isArray(answer)?answer:[]);
+      html=cells(q.slots,q.slots.map((_,i)=>q.options.includes(fill[i])?fill[i]:'—'));
+    } else {
+      const period=Number(s.period ?? 6), frame=2, cycle=period===6?12:8;
+      const startTimes=Array.from({length:cycle/frame},(_,i)=>i*frame);
+      const jobs=startTimes.map(t=>{
+        const ready=[...(t%4===0?['A']:[]),...(t%period===0?['B']:[])];
+        return ready.join(' + ') || 'Idle';
+      });
+      html='<div class="lab-tools"><span>B period</span>'+[6,8].map(ms=>option(id,'period',ms+' ms',ms,period===ms)).join('')+'</div>'+
+        cells(startTimes.map(t=>t+'–'+(t+frame)+' ms'),jobs)+
+        '<p class="lab-readout">A releases every 4 ms, B every '+period+' ms. Each job needs 1 ms. The '+cycle+
+        ' ms major cycle has '+startTimes.length+' frames of 2 ms. A and B together use both milliseconds of a frame.</p>';
+    }
   }
   if (id==='schedule') {
     if (q?.type==='timeline') {

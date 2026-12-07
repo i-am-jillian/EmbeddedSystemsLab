@@ -1,7 +1,8 @@
 import { concepts, byConcept, lectures, topics } from './course.mjs';
-import { questions, questionById, types } from './questions.mjs';
+import { questionById, types } from './questions.mjs';
 import { confidenceLevels, examFormat, examParts, examPoints, examScore, examSections, fresh, grade, importProgress, isNumeric, modes, present, results, reviewCard, rubric, select, stats } from './engine.mjs';
 import { chooseLab, drawWaves, labNames, labView } from './labs.mjs';
+import { sectionById, studySections } from './study.mjs';
 
 const app=document.querySelector('#app');
 const key='cse321.embedded-systems-lab.v1';
@@ -10,7 +11,7 @@ try {
   const saved=localStorage.getItem(key);
   if(saved) state=importProgress(saved);
 } catch { storageMessage='Saved progress could not be read. Export new progress before closing this tab.'; }
-let run=state.active, review=null, last=null, notice='', selectedCard=null, revealed=false, activeLab='mcu',
+let run=state.active, review=null, last=null, notice='', cardSession=null, activeLab='mcu',
   conceptFilter='', focusTarget=false, showMistakes=false;
 let setup={mode:'diagnostic',lecture:2,topic:'FreeRTOS',difficulty:'',size:12,minutes:45,selectedTopics:[...topics]};
 const evaluationModes=['diagnostic','lecture','topic','hardware','freertos','math','code','weak','random','custom'];
@@ -28,7 +29,7 @@ const options = (items,chosen)=>items.map(entry=>{
   const [value,text]=Array.isArray(entry)?entry:[entry,entry];
   return '<option value="'+e(value)+'" '+(String(value)===String(chosen)?'selected':'')+'>'+e(text)+'</option>';
 }).join('');
-const head=(k,t,desc)=>'<p class="eyebrow">'+k+'</p><h1>'+t+'</h1>'+(desc?'<p class="intro">'+desc+'</p>':'');
+const head=(k,t,desc)=>(k?'<p class="eyebrow">'+k+'</p>':'')+'<h1>'+t+'</h1>'+(desc?'<p class="intro">'+desc+'</p>':'');
 const current = ()=>run&&questionById[run.ids[run.index]];
 const row = ()=>run?.entries[run.index];
 const examPosition = i=>({question:Math.floor(i/examParts)+1, part:String.fromCharCode(97+i%examParts)});
@@ -48,48 +49,79 @@ function go(view) {
   if(location.hash==='#'+view) render();
   else location.hash=view;
 }
+function sectionLinks(route, deck = false) {
+  return '<div class="exam-map">'+studySections.map((section,i)=>{
+    const due=section.concepts.filter(id=>!state.cards[id]||state.cards[id].due<=Date.now()).length;
+    return '<a class="exam-link" href="#'+route+'/'+section.id+'"><span class="exam-number">Q'+(i+1)+'</span>'+
+      '<span><b>'+e(section.short)+'</b><small>'+e(deck?section.concepts.length+' cards · '+due+' due':section.summary)+'</small></span>'+
+      '<span class="exam-arrow" aria-hidden="true">↗</span></a>';
+  }).join('')+'</div>';
+}
 function viewHome() {
-  return '<div class="hero">'+head('CSE 321 · Real Time and Embedded Operating Systems','Get ready for your final','Final exam · December 9, 2026. Start with a diagnostic, then use the results to decide what to study.')+
-    '<div class="actions">'+button('diagnostic','Start course diagnostic')+nav('mock','Open timed mock')+'</div>'+
-    '<div class="hero-graphic" aria-hidden="true"><div class="board decorative"><div class="headers">● ● ● ● ● ● ● ● ●</div><div class="die-title">ARM<span>CORTEX-M4</span></div><div class="headers">● ● ● ● ● ● ● ● ●</div></div></div></div>'+
-    '<section class="stats-strip"><div><b>35 / 36</b><span>Lecture numbers with sources</span></div><div><b>'+questions.length+'</b><span>Evaluation questions</span></div><div><b>'+concepts.length+'</b><span>Tracked concepts</span></div></section>'+
-    '<div class="section-title"><h2>Final exam study flow</h2><p>The mock follows the announced five-question final, with 20 points per question.</p></div>'+
-    '<div class="worklist">'+
-    [['evaluation','Take a diagnostic','Answer first. See what you can explain and apply independently.'],
-    ['progress','Find weak concepts','Review missed answers, confidence and evidence by concept.'],
-    ['labs','Run the related simulation','Change inputs and watch registers, timing or task behavior.'],
-    ['flashcards','Retrieve key terms','Review cards due today and return to the ones you miss.'],
-    ['practice','Work through problems','Use progressive hints and check your solution.'],
-    ['evaluation','Retake with new questions','Retry missed concepts from the results or start a weak-concept evaluation.'],
-    ['mock','Sit the timed mock','Submit the full exam before accessing feedback.']].map(([link,title,desc])=>
-      '<a class="workflow" href="#'+link+'"><span><b>'+title+'</b><small>'+desc+'</small></span><span aria-hidden="true">↗</span></a>').join('')+'</div>';
+  return '<section class="exam-hero">'+head('CSE 321 · Dec 9','Final exam prep','5 questions · 20 points each')+
+    '<div class="actions">'+nav('mock','Start mock final','primary')+nav('flashcards','Review flashcards')+'</div></section>'+
+    '<section class="exam-picker"><div class="filter-line"><h2>Study by exam question</h2>'+nav('evaluation','Full-course diagnostic','text-button')+'</div>'+
+    sectionLinks('study')+'</section>';
+}
+function studyView(arg) {
+  const section=Object.hasOwn(sectionById,arg)?sectionById[arg]:null;
+  if(!section) return viewHome();
+  const number=studySections.indexOf(section)+1;
+  return '<div class="breadcrumb"><a href="#home">Exam topics</a><span> / Q'+number+'</span></div>'+
+    head('Q'+number+' · 20 points',e(section.title),e(section.summary))+
+    '<div class="study-topic-grid"><section class="panel study-focus"><h2>What to practice</h2><ul>'+
+    section.focus.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'+
+    '<div class="actions">'+nav('flashcards/'+section.id,'Review topic flashcards','primary')+
+    button('section-practice','Practice this topic','secondary','data-id="'+section.id+'"')+
+    button('section-test','Test this topic','secondary','data-id="'+section.id+'"')+'</div></section>'+
+    '<section class="panel study-focus"><h2>Try a simulation</h2><div class="actions">'+
+    section.labs.map(id=>nav('labs/'+id,e(labNames[id]))).join('')+
+    '</div></section></div>';
 }
 function setupView() {
   const mode=setup.mode, continuing=run?'<div class="panel resume"><b>Session in progress</b> '+nav('run','Resume '+modes[run.mode])+'</div>':'';
-  return head('Assess','Evaluation Center','Check independent understanding, compare confidence with accuracy, and find what to review next.')+continuing+
-    '<div class="eval-layout"><div class="mode-list" aria-label="Evaluation modes">'+evaluationModes.map(x=>button('mode',modes[x],x===mode?'mode selected':'mode','data-id="'+x+'" aria-pressed="'+(x===mode)+'"')).join('')+'</div>'+
-    '<form class="panel setup" id="setup"><h2>'+modes[mode]+'</h2>'+
-    (mode==='diagnostic'?'<p>One question per available lecture, including Lecture 1’s learning outcomes. Lecture 16 is intentionally absent. You can leave and resume during this tab session.</p>':'')+
-    (mode==='lecture'?'<label>Lecture<select name="lecture">'+options(lectures.filter(l=>l.available).map(l=>[l.number,'L'+l.number+' · '+l.title]),setup.lecture)+'</select></label>':'')+
+  return head('','Evaluation Center','Check what you can answer independently.')+continuing+
+    '<form class="panel setup narrow" id="setup"><div><label for="evaluation-mode">Mode</label><select id="evaluation-mode" name="mode">'+options(evaluationModes.map(x=>[x,modes[x]]),mode)+'</select></div>'+
+    '<h2>'+modes[mode]+'</h2>'+
+    (mode==='diagnostic'?'<p>34 questions across the technical lectures. You can leave and resume during this tab session.</p>':'')+
+    (mode==='lecture'?'<label>Lecture<select name="lecture">'+options(lectures.filter(l=>l.available&&l.number>1).map(l=>[l.number,'L'+l.number+' · '+l.title]),setup.lecture)+'</select></label>':'')+
     (mode==='topic'?'<label>Topic<select name="topic">'+options(topics,setup.topic)+'</select></label>':'')+
     (mode==='weak'?'<p>Recent misses and high-confidence errors come first. If you are starting fresh, the session samples broadly.</p>':'')+
     (mode==='custom'?'<fieldset><legend>Topics</legend><div class="checks">'+topics.map(t=>'<label><input type="checkbox" name="customTopics" value="'+e(t)+'" '+(setup.selectedTopics.includes(t)?'checked':'')+'> '+e(t)+'</label>').join('')+
       '</div></fieldset><label>Difficulty<select name="difficulty">'+options([['','Any'],'Intro','Medium','Hard'],setup.difficulty)+'</select></label>':'')+
     (mode!=='diagnostic'?'<label class="compact">Questions<input type="number" name="size" min="1" max="150" value="'+setup.size+'" required></label>':'')+
-    '<div class="actions"><button class="primary">Start evaluation</button>'+nav('coverage','View lecture coverage')+'</div></form></div>';
+    '<div class="actions"><button class="primary">Start evaluation</button></div></form>';
+}
+function startDeck(section,requested,first) {
+  const due=(id)=>state.cards[id]?.due ?? 0;
+  const ids=[...section.concepts].sort((a,b)=>due(a)-due(b));
+  if(first) ids.unshift(...ids.splice(ids.indexOf(first),1));
+  cardSession={requested, section, ids, index:0, revealed:false, rated:new Set()};
 }
 function cardView(arg) {
-  if(arg && byConcept[arg] && selectedCard!==arg) { selectedCard=arg; revealed=false; }
-  const due=[...concepts].sort((a,b)=>(state.cards[a.id]?.due ?? 0)-(state.cards[b.id]?.due ?? 0));
-  const c=byConcept[selectedCard]||due[0], card=state.cards[c.id];
-  return head('Retrieve','Flashcards','Say or write the answer before you flip. Familiarity helps schedule cards and is tracked independently of evaluation mastery.')+
-    '<div class="panel"><div class="filter-line"><label>Concept<select id="card">'+options(due.map(x=>[x.id,'L'+x.lecture+' · '+x.name]),c.id)+'</select></label>'+
-    '<span class="tag">'+due.filter(x=>!state.cards[x.id]||state.cards[x.id].due<=Date.now()).length+' due</span></div>'+
-    '<div class="flash"><p class="eyebrow">'+e(c.topic)+'</p><h2>'+e(c.name)+'</h2>'+
-    (revealed?'<p>'+e(c.answer)+'</p><div class="actions">'+['Again','Hard','Known'].map(x=>button('rate',x,x==='Known'?'primary':'secondary','data-id="'+x+'" data-concept="'+c.id+'"')).join('')+'</div>':
-      '<p>Define it and describe when it matters.</p>'+button('flip','Reveal answer','primary','data-id="'+c.id+'"'))+'</div>'+
-    '<div class="actions">'+button('next-card','Next due card','secondary')+
-    (c.lab?nav('labs/'+c.lab,'Open simulation'):'')+(card?'<span>Next review '+date(card.due)+'</span>':'')+'</div></div>';
+  if(!arg || arg==='outcomes') {
+    cardSession=null;
+    return head('','Flashcards','Choose a topic deck and work through its cards.')+sectionLinks('flashcards',true);
+  }
+  const direct=Object.hasOwn(sectionById,arg)?sectionById[arg]:null;
+  const concept=Object.hasOwn(byConcept,arg)?byConcept[arg]:null;
+  if(!direct&&!concept) return cardView();
+  const section=direct || studySections.slice(1).find(s=>s.concepts.includes(arg)) || studySections[0];
+  if(cardSession?.requested!==arg) startDeck(section,arg,direct?null:arg);
+  const {ids,index,revealed,rated}=cardSession;
+  const c=byConcept[ids[index]];
+  const crumb='<div class="breadcrumb"><a href="#flashcards">All flashcard decks</a></div>';
+  if(!c) return crumb+head('','Deck complete',rated.size+' cards rated in this round.')+
+    '<div class="actions">'+button('restart-deck','Review again')+nav('study/'+section.id,'Back to topic')+'</div>';
+  return crumb+head('',e(section.short),'')+
+    '<section class="deck-player"><div class="deck-status"><b>Card '+(index+1)+' of '+ids.length+'</b><span>'+rated.size+' rated</span></div>'+
+    '<progress max="'+ids.length+'" value="'+(index+1)+'" aria-label="Deck position"></progress>'+
+    '<div class="recall-card'+(revealed?' is-flipped':'')+'"><p class="eyebrow">'+(revealed?'Answer':'Recall')+'</p><h2>'+e(c.name)+'</h2>'+
+      (revealed?'<p>'+e(c.answer)+'</p>':button('flip','Reveal answer','primary'))+'</div>'+
+    '<div class="deck-controls">'+button('previous-card','Previous','secondary',index===0?'disabled':'')+
+    (revealed?'<div class="actions" aria-label="Rate recall">'+['Again','Hard','Known'].map(x=>
+      button('rate',x,x==='Known'?'primary':'secondary','data-id="'+x+'" data-concept="'+c.id+'"')).join('')+'</div>':'')+
+    button('next-card',index===ids.length-1?'Finish deck':'Next','secondary')+'</div></section>';
 }
 function labPage(arg) {
   if(labNames[arg]) activeLab=arg;
@@ -99,9 +131,8 @@ function labPage(arg) {
     concepts.filter(c=>c.lab===activeLab).map(c=>nav('flashcards/'+c.id,e(c.name))).join('')+'</div></div></div></div>';
 }
 function practiceView() {
-  return head('Apply','Practice Problems','Work through exam-style problems with hints and worked solutions. Practice attempts inform review without counting as independent mastery.')+
-    '<div class="panel"><label>Topic<select id="practiceTopic">'+options([['','Mix all topics'],...topics],conceptFilter)+'</select></label>'+
-    '<div class="actions">'+button('practice','Start guided set')+(run?nav('run','Resume current session'):'')+'</div></div>';
+  return head('','Practice Problems','Pick an exam topic for a guided set.')+sectionLinks('study')+
+    (run?'<div class="actions practice-resume">'+nav('run','Resume current session')+'</div>':'');
 }
 function mockView() {
   return head('Simulate','Mock Final','Five questions worth 20 points each. In this mock, each question has four 5-point practice parts. Feedback opens after submission or time expiry.')+
@@ -109,13 +140,6 @@ function mockView() {
     examSections.map((title,i)=>'<li><span><b>Q'+(i+1)+'</b> '+e(title)+'</span><b>'+examPoints+' pts</b></li>').join('')+'</ol>'+
     '<label class="compact">Practice time (minutes)<input type="number" name="minutes" min="1" max="180" value="'+setup.minutes+'" required></label>'+
     '<div class="actions"><button class="primary">Start timed exam</button>'+(run?.mode==='mock'?nav('run','Resume mock final'):'')+'</div></form>';
-}
-function coverageView() {
-  return head('Sources','Lecture coverage','Lecture 1 comes from the synced course reference. Lecture 16 was intentionally absent. The local project includes the complete inventory and source notes.')+
-    '<div class="stack">'+lectures.map(l=>'<details class="panel lecture">'+
-    '<summary><strong>L'+l.number+'</strong> '+e(l.title)+'</summary>'+
-    (l.available?concepts.filter(c=>c.lecture===l.number).map(c=>'<p><b>'+e(c.name)+'</b> · '+e(c.pages)+'<br>'+e(c.answer)+' '+nav('flashcards/'+c.id,'Flashcard','text-button')+'</p>').join(''):
-      '<p>No course source is expected for this lecture number.</p>')+'</details>').join('')+'</div>';
 }
 function summaryTable(title,groups) {
   return '<section class="panel summary-table"><h3>'+title+'</h3>'+
@@ -299,8 +323,9 @@ function resultsView() {
     '<div class="actions dashboard">'+button('mistakes',showMistakes?'Show all responses':'Review mistakes','secondary')+
     button('retry','Retry incorrect concepts','primary',due.length?'':'disabled')+button('weak','Study weak topics','secondary')+
     button('another','Generate another evaluation','secondary')+nav('home','Continue studying')+nav('mock','Start a mock final')+'</div>'+
-    '<div class="reports">'+summaryTable('By lecture',d.byLecture)+summaryTable('By topic',d.byTopic)+summaryTable('Hardware and software',d.byDomain)+
-    summaryTable('Conceptual, mathematical and programming',d.bySkill)+summaryTable('Confidence versus accuracy',d.byConfidence)+'</div>'+
+    '<details class="panel breakdown"><summary>Score breakdown</summary><div class="reports">'+
+    summaryTable('By lecture',d.byLecture)+summaryTable('By topic',d.byTopic)+summaryTable('Hardware and software',d.byDomain)+
+    summaryTable('Conceptual, mathematical and programming',d.bySkill)+summaryTable('Confidence versus accuracy',d.byConfidence)+'</div></details>'+
     '<section class="panel next-study"><h2>Recommended review</h2>'+
     (due.length?'<p>Try a different question on the missed concepts after revisiting the relevant models.</p>':'<p>Take a mixed evaluation to check transfer across more concepts.</p>')+
     suggestions.map(id=>'<div class="review-topic"><b>'+e(byConcept[id].name)+'</b><div class="actions">'+
@@ -334,12 +359,13 @@ function nowTick() {
   if(sec===0) finalize('Time expired');
 }
 function render() {
-  const [page,arg]=location.hash.slice(1).split('/');
+  const [page='home',arg]=(location.hash.slice(1)||'home').split('/');
+  app.dataset.page=page;
   document.querySelectorAll('nav a').forEach(a=>{
-    if(a.getAttribute('href')==='#'+page) a.setAttribute('aria-current','page');
+    if(a.getAttribute('href')==='#'+(page==='study'?'home':page)) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   });
-  const views={home:viewHome,evaluation:setupView,flashcards:cardView,labs:labPage,practice:practiceView,mock:mockView,coverage:coverageView,
+  const views={home:viewHome,study:studyView,evaluation:setupView,flashcards:cardView,labs:labPage,practice:practiceView,mock:mockView,coverage:viewHome,
     progress:progressView,run:runView,results:resultsView,review:reviewView};
   app.innerHTML=(storageMessage?'<p class="notice" role="status">'+e(storageMessage)+'</p>':'')+
     (notice?'<p class="notice" role="status">'+e(notice)+'</p>':'')+(views[page]||viewHome)(arg);
@@ -347,7 +373,13 @@ function render() {
   if(focusTarget) { app.focus({preventScroll:true}); window.scrollTo(0,0); focusTarget=false; }
   nowTick();
 }
-window.addEventListener('hashchange',()=>{ focusTarget=true; render(); });
+const toolsMenu=document.querySelector('.tool-menu');
+toolsMenu.addEventListener('click',ev=>{ if(ev.target.closest('a')) toolsMenu.open=false; });
+document.addEventListener('click',ev=>{ if(!toolsMenu.contains(ev.target)) toolsMenu.open=false; });
+toolsMenu.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape') { toolsMenu.open=false; toolsMenu.querySelector('summary').focus(); }
+});
+window.addEventListener('hashchange',()=>{ focusTarget=true; toolsMenu.open=false; render(); });
 setInterval(nowTick,250);
 app.addEventListener('input',ev=>{
   const input=ev.target;
@@ -371,8 +403,10 @@ app.addEventListener('input',ev=>{
 });
 app.addEventListener('change',async ev=>{
   const input=ev.target;
-  if(input.id==='card') { selectedCard=input.value; revealed=false; go('flashcards/'+selectedCard); }
-  if(input.id==='practiceTopic'||input.id==='progressFilter') { conceptFilter=input.value; if(input.id==='progressFilter') render(); }
+  if(input.id==='progressFilter') { conceptFilter=input.value; render(); }
+  if(input.form?.id==='setup' && input.name==='mode') {
+    setup.mode=input.value; render(); document.querySelector('select[name="mode"]')?.focus(); return;
+  }
   if(input.closest('#setup') && input.name) {
     setup[input.name==='customTopics'?'selectedTopics':input.name]=input.name==='customTopics'?
       new FormData(input.form).getAll('customTopics'):input.value;
@@ -442,11 +476,10 @@ app.addEventListener('click',ev=>{
   }
   notice='';
   const {action,id,index,concept}=node.dataset;
-  if(action==='diagnostic') launch('diagnostic');
-  if(action==='mode') { setup.mode=id; render(); }
   if(action==='concept') launch('custom',{isolate:[id],size:5});
   if(action==='weak') { setup.mode='weak'; go('evaluation'); }
-  if(action==='practice') launch('practice',{size:10,isolate:topics.includes(conceptFilter)?concepts.filter(c=>c.topic===conceptFilter).map(c=>c.id):[]});
+  if(action==='section-practice') launch('practice',{size:8,isolate:sectionById[id].concepts});
+  if(action==='section-test') launch('custom',{size:8,isolate:sectionById[id].concepts});
   if(action==='hint') { getDraft().hints++; render(); }
   if(action==='skip') {
     run.entries[run.index]=makeEntry(current(),getDraft(),0,true); focusTarget=true; render();
@@ -466,11 +499,17 @@ app.addEventListener('click',ev=>{
     const missed=[...new Set(results(last).wrong.map(a=>questionById[a.q].concept))];
     launch('weak',{isolate:missed,previous:last.ids,size:Math.min(12,missed.length)});
   }
-  if(action==='flip') { selectedCard=id; revealed=true; render(); }
-  if(action==='rate') {
-    reviewCard(state,concept,id); persist(); moveCard(concept);
+  if(action==='flip' && cardSession) {
+    cardSession.revealed=true; render(); app.querySelector('[data-action="rate"]')?.focus();
   }
-  if(action==='next-card') moveCard(selectedCard);
+  if(action==='rate' && cardSession) {
+    reviewCard(state,concept,id); cardSession.rated.add(concept); persist(); moveCard(1);
+  }
+  if(action==='next-card') moveCard(1);
+  if(action==='previous-card') moveCard(-1);
+  if(action==='restart-deck' && cardSession) {
+    startDeck(cardSession.section,cardSession.requested); render();
+  }
   if(action==='export') {
     persist();
     const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
@@ -478,8 +517,11 @@ app.addEventListener('click',ev=>{
     setTimeout(()=>URL.revokeObjectURL(url),1500);
   }
 });
-function moveCard(exclude) {
-  const next=[...concepts].filter(c=>c.id!==exclude).sort((a,b)=>(state.cards[a.id]?.due??0)-(state.cards[b.id]?.due??0))[0];
-  selectedCard=next.id; revealed=false; go('flashcards/'+next.id);
+function moveCard(offset) {
+  if(!cardSession) return;
+  cardSession.index=Math.max(0,Math.min(cardSession.ids.length,cardSession.index+offset));
+  cardSession.revealed=false;
+  render();
+  app.querySelector('[data-action="flip"],[data-action="restart-deck"]')?.focus();
 }
 render();

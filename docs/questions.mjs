@@ -1,4 +1,4 @@
-import { concepts } from './course.mjs';
+import { concepts, byConcept } from './course.mjs';
 export const types = {
   single:'Multiple choice', multi:'Multiple select', truth:'True or false with justification',
   definition:'Short-answer definition', open:'Conceptual explanation', compare:'Comparison',
@@ -13,13 +13,17 @@ const sequence = (id, concept, type, prompt, slots, options, answer, detail = {}
   auto(id, concept, type, prompt, answer, options, { slots, ...detail });
 const written = (concept, type, prompt, key, criteria, steps, difficulty = 'Hard') =>
   ({id: concept + '-' + type, concept, type, prompt, answer: key, criteria, steps, difficulty});
-const def = concepts.flatMap(c => [
+const def = [byConcept.outcomes,...concepts].flatMap(c => [
   written(c.id, 'definition', 'Define “' + c.name + '” in your own words. Explain its purpose where applicable.',
     c.answer, c.answer.match(/.*?(?:\.(?= [A-Z]|$)|$)/g).map(x => x.trim()).filter(Boolean),
     ['Use equivalent terminology and examples where they describe the same technical behavior.'], 'Intro'),
   written(c.id, 'open', c.prompt, '', [], [])
 ]);
 const applications = {
+  major:['The least common multiple of 8 and 12 is 24 ms. Both timers release again at that boundary.','Use least common multiple','Give 24 ms'],
+  minor:['Check that the frame can contain the longest nonpreemptive job and that each deadline satisfies 2m − gcd(m,Tᵢ) ≤ Dᵢ. In the aligned course model also check divisibility of each period.','Check execution fit','Check deadline alignment','Check period alignment'],
+  budget:['No. Their worst-case times add to 2.3 ms, exceeding the 2 ms frame by 0.3 ms. Assign one elsewhere if its release and deadline allow it.','Add both WCETs','Compare against capacity'],
+  dispatch:['Decide placement and a fixed order offline, and show the combined WCET fits before dispatching the jobs in that order each time the frame occurs.','Set placement and order offline','Check total WCET against frame'],
   outcomes:['Trace the physical edge through GPIO and a task to the output. Explain how you would measure whether its delay stays within a deadline.','Connect input, software and output','Describe a measurable timing requirement'],
   deadline:['The discarded frame is firm because a late result has zero utility. Delayed telemetry is soft if its late result still has value.','Classify both results','Explain value after the deadline for each'],
   determinism:['Bound the largest possible delay across conditions. An average can improve while rare delays increase, which can make missed deadlines more likely.','Distinguish average from worst case','Connect the worst case to deadlines'],
@@ -152,26 +156,27 @@ variants.push(
   auto('edf-ready','edf','predict','Both jobs are Ready. A released at 1 with D=7. B released at 4 with D=2. Which runs under EDF?','B',['A','B','Either in a tie','Neither'],{reveal:'A has absolute deadline 8. B has absolute deadline 6, so B runs.'}),
   auto('rr-overhead','rr','single','If round-robin jobs rarely complete in one slice, what usually increases when we make the quantum much shorter?','Context-switch overhead',['Maximum task stack size','Context-switch overhead','Flash sector size','The amount of CPU burst work'],{reveal:'With a shorter slice, the kernel gets more opportunities to switch among still-Ready jobs.'}),
   auto('pins-fault','pins','scenario','SPI transmits internally, yet a scope sees no clock on the expected board header. What board-level configuration should you check first?','The board pin map and pad mux',['The software timer daemon priority','The board pin map and pad mux','The task stack high-water mark','The terminal baud rate'],{lab:'mcu'}),
-  auto('hyperperiod','static','number','Find the hyperperiod in milliseconds of jobs released every 6, 8 and 12 ms.',24,[],{lab:'schedule',reveal:'Find the least common multiple of 6, 8 and 12. The first common multiple is 24 ms.'}),
+  auto('hyperperiod','major','number','Find the hyperperiod in milliseconds of jobs released every 6, 8 and 12 ms.',24,[],{lab:'schedule',reveal:'Find the least common multiple of 6, 8 and 12. The first common multiple is 24 ms.'}),
   auto('stack-size','create','number','A 32-bit port has 4-byte StackType_t. How many bytes does a task stack depth of 192 reserve for the stack itself?',768,[],{reveal:'Multiply 192 stack units by 4 bytes per unit.'})
 );
 const examExercises = [
-  auto('tta-major-a','static','number','Periodic jobs have periods 8, 12 and 18 ms. What is the major cycle length in ms?',72,[],
+  auto('tta-major-a','major','number','Periodic jobs have periods 8, 12 and 18 ms. What is the major cycle length in ms?',72,[],
     {unit:'ms',reveal:'LCM(8,12,18) = 2³ × 3² = 72 ms. At 72 ms all three release patterns align again.'}),
-  auto('tta-major-b','static','number','Periodic jobs have periods 9, 12 and 15 ms. What is the major cycle length in ms?',180,[],
+  auto('tta-major-b','major','number','Periodic jobs have periods 9, 12 and 15 ms. What is the major cycle length in ms?',180,[],
     {unit:'ms',reveal:'LCM(9,12,15) = 2² × 3² × 5 = 180 ms.'}),
-  auto('tta-frame-a','static','number','An aligned, nonpreemptive cyclic executive runs A (T=8, C=2, D=8) and B (T=12, C=3, D=5). All times are in ms. Choose the largest integer frame size in ms that divides both periods and passes the execution and deadline checks.',4,[],
+  auto('tta-frame-a','minor','number','An aligned, nonpreemptive cyclic executive runs A (T=8, C=2, D=8) and B (T=12, C=3, D=5). All times are in ms. Choose the largest integer frame size in ms that divides both periods and passes the execution and deadline checks.',4,[],
     {unit:'ms',reveal:'M = LCM(8, 12) = 24. The common divisors are 1, 2 and 4. The frame must be at least 3 ms. At m=4 both deadline bounds are 2m−gcd(m,T)=4 ms, within 8 and 5 ms.'}),
-  auto('tta-frame-b','static','number','Tasks have periods 10 and 15 ms, WCETs of 2 and 4 ms, and relative deadlines of 10 and 6 ms. What is the largest integer frame in ms that divides both periods and satisfies WCET and deadline alignment?',5,[],
+  auto('tta-frame-b','minor','number','Tasks have periods 10 and 15 ms, WCETs of 2 and 4 ms, and relative deadlines of 10 and 6 ms. What is the largest integer frame in ms that divides both periods and satisfies WCET and deadline alignment?',5,[],
     {unit:'ms',reveal:'M = LCM(10, 15) = 30. Candidate common divisors are 1 and 5. Only 5 fits the WCET of 4. For m=5, both deadline bounds reduce to 5, at or below the deadlines.'}),
-  sequence('tta-grid-a','static','timeline','A static table dispatches each job in its release frame. A releases every 4 ms and uses 1 ms. B releases every 6 ms and uses 1 ms. Both release at zero. Fill the 2 ms frames for one hyperperiod.',['0–2','2–4','4–6','6–8','8–10','10–12'],['A','B','A + B','Idle'],['A + B','Idle','A','B','A','Idle'],
-    {lab:'schedule',reveal:'The releases are A at 0, 4 and 8, and B at 0 and 6. Two jobs fit together at zero because 1+1=2 ms. At 12 both release again.'}),
-  sequence('tta-grid-b','static','timeline','A static table uses 2 ms frames. A (T=4 ms, C=0.5 ms) and B (T=8 ms, C=1 ms) both first release at zero and run in their release frames. Fill one hyperperiod.',['0–2','2–4','4–6','6–8'],['A','B','A + B','Idle'],['A + B','Idle','A','Idle'],
-    {lab:'schedule',reveal:'The pattern repeats at LCM(4, 8)=8 ms. At zero, the combined execution time is 1.5 ms. The only other release in this hyperperiod is A at 4 ms.'}),
-  auto('tta-overrun','static','scenario','Two jobs assigned to one static 3 ms frame have WCETs of 1.5 and 1.8 ms. Each job fits alone. Will the frame meet its budget at both WCETs?','No. The frame needs 3.3 ms.', ['Yes. The maximum individual WCET is 1.8 ms.','No. The frame needs 3.3 ms.','Yes. The major cycle absorbs the excess.'],
+  sequence('tta-grid-a','dispatch','timeline','A static table dispatches each job in its release frame. A releases every 4 ms and uses 1 ms. B releases every 6 ms and uses 1 ms. Both release at zero. Fill the 2 ms frames for one hyperperiod.',['0–2','2–4','4–6','6–8','8–10','10–12'],['A','B','A + B','Idle'],['A + B','Idle','A','B','A','Idle'],
+    {lab:'tta',reveal:'The releases are A at 0, 4 and 8, and B at 0 and 6. Two jobs fit together at zero because 1+1=2 ms. At 12 both release again.'}),
+  sequence('tta-grid-b','dispatch','timeline','A static table uses 2 ms frames. A (T=4 ms, C=0.5 ms) and B (T=8 ms, C=1 ms) both first release at zero and run in their release frames. Fill one hyperperiod.',['0–2','2–4','4–6','6–8'],['A','B','A + B','Idle'],['A + B','Idle','A','Idle'],
+    {lab:'tta',reveal:'The pattern repeats at LCM(4, 8)=8 ms. At zero, the combined execution time is 1.5 ms. The only other release in this hyperperiod is A at 4 ms.'}),
+  auto('tta-overrun','budget','scenario','Two jobs assigned to one static 3 ms frame have WCETs of 1.5 and 1.8 ms. Each job fits alone. Will the frame meet its budget at both WCETs?','No. The frame needs 3.3 ms.', ['Yes. The maximum individual WCET is 1.8 ms.','No. The frame needs 3.3 ms.','Yes. The major cycle absorbs the excess.'],
     {reveal:'A frame must accommodate the sum of execution times for jobs assigned to it, even if every individual WCET fits.'}),
-  auto('tta-deadline','static','scenario','A task has period 12 ms, WCET 2 ms and relative deadline 3 ms. Under the course’s aligned cyclic executive rule, compare 4 ms and 2 ms frames.','Only the 2 ms frame passes.',['Both frames pass.','Only the 4 ms frame passes.','Only the 2 ms frame passes.','Neither frame passes.'],
+  auto('tta-deadline','minor','scenario','A task has period 12 ms, WCET 2 ms and relative deadline 3 ms. Under the course’s aligned cyclic executive rule, compare 4 ms and 2 ms frames.','Only the 2 ms frame passes.',['Both frames pass.','Only the 4 ms frame passes.','Only the 2 ms frame passes.','Neither frame passes.'],
     {reveal:'Each frame size divides 12 and fits WCET. For m=4 the bound is 8−4=4>3. For m=2 it is 4−2=2≤3.'}),
 ];
-export const questions = [...def,...extras,...variants,...examExercises];
-export const questionById = Object.fromEntries(questions.map(q => [q.id,q]));
+const catalog = [...def,...extras,...variants,...examExercises];
+export const questions = catalog.filter(q=>q.concept!=='outcomes');
+export const questionById = Object.fromEntries(catalog.map(q => [q.id,q]));

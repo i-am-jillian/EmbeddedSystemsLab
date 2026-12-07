@@ -129,7 +129,7 @@ const examBlueprint = [
   ],
   [
     q=>q.id==='hyperperiod'||q.id.startsWith('tta-major-'), idStarts('tta-frame-'), idStarts('tta-grid-'),
-    target(['static'],['scenario','open'])
+    target(['static','minor','budget'],['scenario','open'])
   ],
   [
     target(['uart'],['number','order','open']),

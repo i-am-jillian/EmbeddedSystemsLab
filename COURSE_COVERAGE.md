@@ -1,12 +1,12 @@
 # CSE 321 course coverage
 
-The application includes 57 tracked concepts and 191 original questions, covering 35 available lecture numbers. A full diagnostic includes each available number once. Lecture 1 contributes a question about course outcomes. Lecture 16 was intentionally absent. Numbering follows the actual lecture files.
+The application includes 60 tracked concepts and 197 original questions, covering the 34 technical lecture numbers. A full diagnostic includes each technical lecture once. Lecture 1 was course logistics and is excluded. Lecture 16 was intentionally absent. Numbering follows the actual lecture files.
 
 ## Lecture matrix
 
 | Lecture | Source | Title | Incorporated concepts and source references | Questions |
 |---|---|---|---|---:|
-| 1 | Sync/Lec1.pptx | Intro: Course Logistics and Syllabus | Course learning outcomes (16) | 2 |
+| 1 | Sync/Lec1.pptx | Course logistics | Excluded from the technical study content. | 0 |
 | 2 | Lec2 (4).pptx | Safety critical Systems (ES + RTOS) | Hard, firm and soft deadlines (11–20)<br>Determinism and event types (11–14, 18–22) | 5 |
 | 3 | Lec3 (3).pptx | Microcontroller Architecture | CPU, MCU and board (6–13)<br>Pinout and pin multiplexing (7–13) | 7 |
 | 4 | Lec4 (2).pptx | (MCU): Memory Maps, Registers, Boot Seq | Memory-mapped registers (9, 13–20)<br>Reset vector and core registers (17, 21–24) | 5 |
@@ -24,7 +24,7 @@ The application includes 57 tracked concepts and 191 original questions, coverin
 | 16 | — | Missing source | Intentionally absent. ISR and driver topics appear in L15 and L36. | 0 |
 | 17 | Lec17 (1).pptx | Clocks and Timers | System clock, SysTick, RTC and watchdog (2–8, 17–22)<br>Period, frequency and PWM duty (5, 9–11, 17–18; L18 slide 3) | 9 |
 | 18 | Lec18.pptx | Time Triggered Architecture | Timer compare and prescalers (4, 11–16) | 6 |
-| 19 | Lec19.pptx | Static Schedulers | Static cyclic schedule (7–8; TTA handout pp. 1–5) | 11 |
+| 19 | Lec19.pptx | Static Schedulers | Static cyclic schedule, major cycle, minor cycle and frame constraints, frame capacity, offline dispatch table (7–8 and TTA handout pp. 1–5) | 19 |
 | 20 | Lec20.pdf | Clocks and Timers in Embedded Systems: RTJ and WDT | Latency, jitter and drift (1–7)<br>Watchdog health checks (8–9) | 9 |
 | 21 | Lec21.pdf | UART | UART framing and timing (1–5, 7–12)<br>UART transmission buffers (7–12) | 9 |
 | 22 | Lec22.pdf | Review: UART / Inter Integrated Circuit | I²C framing, pull-ups and arbitration (7–15) | 3 |
@@ -47,7 +47,6 @@ The application includes 57 tracked concepts and 191 original questions, coverin
 
 | Lecture | Vocabulary | Model explanation and formulas | Interactive model |
 |---|---|---|---|
-| 1 | Course learning outcomes | Explain embedded and RTOS components, program embedded devices in C, and implement system requirements with an RTOS. | Sensor-to-actuator path |
 | 2 | Hard, firm and soft deadlines | A hard deadline miss is unacceptable. A firm result has no value after its deadline. A soft result can still be useful when late, with reduced quality. | — |
 | 2 | Determinism and event types | Real-time correctness includes when an output occurs. Predictable worst-case timing matters. Synchronous events include timer releases, while asynchronous events include external button edges. | — |
 | 3 | CPU, MCU and board | The CPU executes instructions. The MCU integrates the CPU, memories and peripherals. The board exposes headers and adds support circuitry. Uno R3 uses ATmega328P at 16 MHz. Uno R4 uses RA4M1 Cortex-M4 at 48 MHz. | MCU and Uno R4 board |
@@ -73,6 +72,10 @@ The application includes 57 tracked concepts and 191 original questions, coverin
 | 17 | Period, frequency and PWM duty | Period T is the time between repeated points. Frequency f=1/T. Duty cycle is high time divided by period times 100%. With an unchanged period, changing pulse width changes the duty cycle without changing frequency. | Timer and waveform bench |
 | 18 | Timer compare and prescalers | The timer tick rate is source frequency divided by prescaler. For an inclusive count 0 through TOP, period is (TOP+1)/tick rate. A compare match can produce a periodic interrupt. | Timer and waveform bench |
 | 19 | Static cyclic schedule | A fixed offline dispatch table repeats over the major cycle, typically the least common multiple of the periods. Minor frames divide that cycle. Task releases, frame capacity, and deadlines all constrain placements. | Preemptive scheduler |
+| 19 | Major cycle and hyperperiod | M = LCM of the task periods. The release pattern repeats after M. | TTA dispatch exercises |
+| 19 | Minor cycle and frame constraints | In the aligned model, m divides each period and the major cycle. Check max(Cᵢ) ≤ m and 2m − gcd(m,Tᵢ) ≤ Dᵢ. | Frame-fit exercises |
+| 19 | Frame capacity and idle margin | Idle margin = frame length minus the sum of the assigned WCETs. | Static timeline exercises |
+| 19 | Offline dispatch table | Map jobs to eligible frames offline and advance periodically at runtime. | Fill the frame schedule |
 | 20 | Latency, jitter and drift | Latency is elapsed time from event to response. Jitter is variation in timing. Drift is a systematic change in clock rate over time. A GPIO marker and scope or logic analyzer can measure variation. | Timer and waveform bench |
 | 20 | Watchdog health checks | A watchdog independently times out and can reset a stalled system. Refresh it only after verifying expected progress across critical parts of the application. | Sensor-to-actuator path |
 | 21 | UART framing and timing | UART is asynchronous with aligned baud and framing settings. Idle is high in the ordinary logic-level example, then start low, data usually LSB first, optional parity, and stop high. An 8N1 frame has 10 bit times. | Serial transactions |

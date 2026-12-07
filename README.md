@@ -1,6 +1,6 @@
 # Embedded Systems Lab
 
-A local-first CSE 321 study site for Real Time and Embedded Operating Systems. It contains 191 original questions, 57 tracked concepts, eight interactive labs, and a diagnostic for the 35 available lecture numbers.
+A local-first CSE 321 study site for Real Time and Embedded Operating Systems. It contains 197 original questions, 60 tracked concepts, nine interactive labs, and a 34-question diagnostic on the technical lectures.
 
 ## Run locally
 
@@ -21,20 +21,20 @@ The primary sources are under `~/Desktop/321 material/`. The Desktop corpus cont
 
 The local source inventory (`SOURCE_INVENTORY.md`) lists every inspected file by location, SHA-256, page or slide count, and duplicate status. It is kept outside Git. The [lecture coverage matrix](COURSE_COVERAGE.md) records source references, vocabulary, formulas, figures, and assessment applications.
 
-Lecture 1 is available from the synced deck. Lecture 16 is intentionally absent. No source in the primary folder failed to render. The visual review covered representative pages and relevant assessment material. Some secondary visuals and fine annotations remain unverified.
+The app focuses on technical topics from Lectures 2–15 and 17–36. The course logistics deck and the intentionally absent Lecture 16 are excluded from study. No source in the primary folder failed to render. The visual review covered representative pages and relevant assessment material. Some secondary visuals and fine annotations remain unverified.
 
 ## Study sections
 
 | Section | Use |
 |---|---|
 | Evaluation | Check independent recall and transfer. Pick the full course diagnostic, a lecture, a topic, hardware identification, FreeRTOS, numerical calculation, Embedded C and code, weak concepts, random mixed topics, or custom topics, difficulty and count. |
-| Flashcards | Retrieve a definition aloud or in writing before revealing it. Rate it Again, Hard or Known to schedule the next review. Again returns in ten minutes. Hard starts at one day and grows by a factor of about 1.25. Known starts at two days and grows by about 2.4. |
-| Practice Problems | Work through a mixed or topic-specific set with two progressive hints and feedback after submission. These attempts appear in concept evidence. |
+| Flashcards | Choose an exam-topic deck and move through its cards with Previous and Next. Retrieve the answer, reveal and rate it to advance automatically. Again, Hard and Known schedule the next review. Again returns in ten minutes. Hard starts at one day and grows by a factor of about 1.25. Known starts at two days and grows by about 2.4. |
+| Practice Problems | Open an exam topic and work through a guided set with two progressive hints and feedback after submission. These attempts appear in concept evidence. |
 | Mock Final | Take the five-question, 100-point mock aligned with the announced final. Choose a practice duration. Time and drafts persist through reload. Feedback unlocks after submission or expiry. Score written answers after the exam. |
 | Simulations | Change inputs and compare the outputs used in study questions. See the model list below. |
 | Progress | Inspect concept-level attempts, confidence, format, flashcard familiarity, evaluation history and recent misconceptions. Export or import your history. |
 
-Start with the diagnostic. Use results to revisit weak concepts in the simulations and flashcards. Work through practice problems and retry missed concepts with alternate questions. Finish with a timed mock.
+The home page lists the five exam questions in order. Each topic links to its deck, guided practice, an independent evaluation, and relevant simulations. Use the full-course diagnostic to identify gaps and finish with the timed mock.
 
 ### Announced final format
 
@@ -53,6 +53,7 @@ The mock uses four 5-point practice parts per question and defaults to 45 minute
 - Tilt and inspect three CSS 3D teaching views: an Uno R4 cutaway, an Uno R3 cutaway, and an abstract MCU package. The blocks show CPU, Flash, SRAM, timers and GPIO. Their positions are schematic.
 - GPIO register bench with eight visible bits, direction and latch controls, and a selected-pin readout.
 - Timer and waveform bench with adjustable period and pulse width, plus frequency and duty-cycle readouts.
+- Static schedule explorer with a repeating frame table, adjustable task period and major-cycle readout.
 - Single-core preemptive scheduler with adjustable job release and priority.
 - Context-switch walkthrough from outgoing register stack to saved stack pointer and incoming frame.
 - UART, I²C and SPI timing diagrams with step controls.
@@ -87,8 +88,8 @@ Open **Progress → Export progress** for a versioned JSON snapshot. **Import pr
 
 ## Verification and remaining work
 
-- The Node engine test passed bank integrity, coverage of every available lecture, all 20 formats, the five-question mock and its point totals, numerical and structured C grading, simulator scheduling, targeted retry, mastery and progress validation.
-- The Chrome browser test exercised every evaluation setup, rubric and objective scoring, hints, targeted retry, simulator controls, flashcards, practice, mock section navigation, scoring and partial credit, rubric review, reload and automatic expiry, export/import and a narrow viewport. Desktop and mobile layouts were visually reviewed.
+- The Node engine test passed bank integrity, coverage of all 34 technical lectures, all 20 formats, the five-question mock and its point totals, numerical and structured C grading, simulator scheduling, targeted retry, mastery and progress validation.
+- The Chrome browser test exercised every evaluation setup, rubric and objective scoring, hints, targeted retry, simulator controls, deck selection and navigation, topic practice, mock section navigation, scoring and partial credit, rubric review, reload and automatic expiry, export/import and a narrow viewport. Desktop and mobile layouts were visually reviewed.
 - Lab scope is behavioral. Full register emulation, firmware execution, cycle-accurate peripherals, CAD-grade board geometry and exhaustive assessment coverage are outside this release. Rubric-scored accuracy depends on honest self-review. The mock follows the announced section topics and point totals. The practice subpart count and timer are app settings. Browser storage can be cleared or unavailable in private browsing.
 
 Run the engine checks with Node.js 22 or newer.
