@@ -43,13 +43,13 @@ export function grade(q, answer, checked) {
   if (isNumeric(q)) {
     const raw = String(answer ?? '').trim();
     const suffix = raw.match(/\s*(%|μs|µs|ms|hz|mw|bytes?)$/i);
-    const unit = q.id.startsWith('wave-duty') || q.id.startsWith('util-') ? '%'
+    const inferredUnit = q.id.startsWith('wave-duty') || q.id.startsWith('util-') ? '%'
       : q.id.startsWith('wave-frequency') ? 'hz'
       : q.id.startsWith('uart-time') || q.id==='pwm-width' ? 'μs'
       : q.id.startsWith('power-average') ? 'mw'
       : ['hyperperiod','rta-interference','instructions'].includes(q.id) ? 'ms'
       : ['stack-size','queue-bytes'].includes(q.id) ? 'byte' : '';
-    if (suffix && suffix[1].toLowerCase().replace('µ','μ').replace(/^bytes$/,'byte') !== unit) return 0;
+    if (suffix && suffix[1].toLowerCase().replace('µ','μ').replace(/^bytes$/,'byte') !== (q.unit ?? inferredUnit)) return 0;
     const input = (suffix ? raw.slice(0,suffix.index) : raw).trim();
     const valid = /^(?:0x[\da-f]+|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/i.test(input);
     return Number(valid && Math.abs(Number(input)-q.answer) <= (q.tolerance ?? 0));
@@ -108,6 +108,70 @@ const shuffled = (array, random) => {
   return copy;
 };
 
+export const examFormat = 'five-question-v1';
+export const examParts = 4;
+export const examPoints = 20;
+export const examSections = [
+  'Whole-course short questions',
+  'Time-triggered architecture and static scheduling',
+  'On-chip communication protocols',
+  'FreeRTOS queues, ITC and memory management',
+  'CPU scheduling algorithms'
+];
+const target = (concepts, types) => q => concepts.includes(q.concept) && (!types || types.includes(q.type));
+const idStarts = prefix => q => q.id.startsWith(prefix);
+const examBlueprint = [
+  [
+    target(['deadline','determinism','mcu','address','vector'],['definition','single','number']),
+    target(['gpio','masks','volatile','build','isr','context'],['definition','trace','blank','register','single','truth']),
+    target(['clocks','jitter','wdt','power','pwm','softtimer'],['definition','blank','number','wave','single']),
+    target(['hal','boot','dma','flash','dmabuffers','layers'],['definition','register','match'])
+  ],
+  [
+    q=>q.id==='hyperperiod'||q.id.startsWith('tta-major-'), idStarts('tta-frame-'), idStarts('tta-grid-'),
+    target(['static'],['scenario','open'])
+  ],
+  [
+    target(['uart'],['number','order','open']),
+    target(['i2c'],['order','open']),
+    target(['spi'],['open','multi']),
+    target(['serialchoice'],['open','definition'])
+  ],
+  [
+    target(['queue','timeout'],['open','predict']),
+    target(['notify'],['open','definition']),
+    target(['heap','memory'],['open','single']),
+    target(['stack','mpu','overflow'],['open','single','definition'])
+  ],
+  [
+    target(['rr','metrics','policy'],['open','single','predict']),
+    target(['policy','rms'],['timeline']),
+    target(['rms','edf'],['open','predict']),
+    target(['rta'],['number','single'])
+  ]
+];
+function selectExam(ranked) {
+  const chosen = new Set();
+  return examBlueprint.flatMap(parts => parts.map(eligible => {
+    const q = ranked.find(candidate => !chosen.has(candidate.id) && eligible(candidate));
+    chosen.add(q.id);
+    return q;
+  }));
+}
+
+export function examScore(session) {
+  if (session.format !== examFormat) return null;
+  return examSections.map((title,i) => {
+    const start=i*examParts;
+    const scores=session.entries.slice(start,start+examParts).map(a=>a.score);
+    return {
+      title, maximum:examPoints,
+      earned:scores.reduce((sum,value)=>sum+(value??0),0)*(examPoints/examParts),
+      pending:scores.filter(value=>value===null).length
+    };
+  });
+}
+
 export function select(mode, options, state, random = Math.random) {
   const {lecture, topic, selectedTopics = [], difficulty, isolate, previous = [], size = 12} = options;
   let pool = [...questions];
@@ -144,17 +208,7 @@ export function select(mode, options, state, random = Math.random) {
   };
   const count = Math.min(ranked.length, Math.max(1,Math.min(150,Number(size)||12)));
   if (mode === 'diagnostic') return lectures.flatMap(l => ranked.find(q=>label(q).lecture === l.number) || []);
-  if (mode === 'mock') {
-    const early = ranked.filter(q=>label(q).lecture < 17 && label(q).lecture > 1);
-    const late = ranked.filter(q=>label(q).lecture >= 17);
-    const earlyCount = Math.round(count * 0.2), lateCount = count - earlyCount;
-    const preferred = [
-      ...diverse(late,q=>label(q).lecture,lateCount),
-      ...diverse(early,q=>label(q).lecture,earlyCount)
-    ];
-    const chosen = new Set(preferred);
-    return shuffled([...preferred,...ranked.filter(q=>!chosen.has(q))].slice(0,count),random);
-  }
+  if (mode === 'mock') return selectExam(ranked);
   if (mode === 'custom') return ranked.slice(0,count);
   const unique = diverse(ranked,q=>q.concept,count);
   const used = new Set(unique);
@@ -195,6 +249,7 @@ const validAttempt = a => Boolean(a && Object.hasOwn(questionById,a.q) && Object
   (a.score===null || (typeof a.score==='number' && a.score>=0 && a.score<=1)));
 const validSession = s => s && Object.hasOwn(modes,s.mode) && typeof s.id==='string' &&
   Number.isFinite(s.started) && Array.isArray(s.ids) && s.ids.length>0 && s.ids.every(id=>Object.hasOwn(questionById,id)) &&
+  (s.format===undefined || (s.mode==='mock' && s.format===examFormat && s.ids.length===examParts*examSections.length)) &&
   Array.isArray(s.entries) && s.entries.length<=s.ids.length &&
   s.entries.every((a,i)=>a===null || (validAttempt(a)&&a.q===s.ids[i]&&a.mode===s.mode));
 export function importProgress(raw) {

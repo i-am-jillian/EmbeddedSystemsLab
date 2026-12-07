@@ -1,6 +1,6 @@
 # Embedded Systems Lab
 
-A local-first CSE 321 study site for Real Time and Embedded Operating Systems. It contains 183 original questions, 57 tracked concepts, eight interactive labs, and a diagnostic for the 35 available lecture numbers.
+A local-first CSE 321 study site for Real Time and Embedded Operating Systems. It contains 191 original questions, 57 tracked concepts, eight interactive labs, and a diagnostic for the 35 available lecture numbers.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ GitHub Pages serves the same static `docs/` directory. The repository uses `main
 
 The primary sources are under `~/Desktop/321 material/`. The Desktop corpus contains 38 files. An additional read-only synced corpus contains 19 entries, including 16 byte-identical duplicates, the Lecture 1 deck, the syllabus, and the tentative schedule image. PDF, PPTX, DOCX and the supplemental schedule image were inspected locally. Office files were converted to PDF for layout review, and relevant diagrams, tables, code and equations were checked against rendered pages as well as extracted text.
 
-The local [source inventory](SOURCE_INVENTORY.md) lists every inspected file by location, SHA-256, page or slide count, and duplicate status. It is kept outside Git. The [lecture coverage matrix](COURSE_COVERAGE.md) records source references, vocabulary, formulas, figures, and assessment applications.
+The local source inventory (`SOURCE_INVENTORY.md`) lists every inspected file by location, SHA-256, page or slide count, and duplicate status. It is kept outside Git. The [lecture coverage matrix](COURSE_COVERAGE.md) records source references, vocabulary, formulas, figures, and assessment applications.
 
 Lecture 1 is available from the synced deck. Lecture 16 is intentionally absent. No source in the primary folder failed to render. The visual review covered representative pages and relevant assessment material. Some secondary visuals and fine annotations remain unverified.
 
@@ -30,11 +30,23 @@ Lecture 1 is available from the synced deck. Lecture 16 is intentionally absent.
 | Evaluation | Check independent recall and transfer. Pick the full course diagnostic, a lecture, a topic, hardware identification, FreeRTOS, numerical calculation, Embedded C and code, weak concepts, random mixed topics, or custom topics, difficulty and count. |
 | Flashcards | Retrieve a definition aloud or in writing before revealing it. Rate it Again, Hard or Known to schedule the next review. Again returns in ten minutes. Hard starts at one day and grows by a factor of about 1.25. Known starts at two days and grows by about 2.4. |
 | Practice Problems | Work through a mixed or topic-specific set with two progressive hints and feedback after submission. These attempts appear in concept evidence. |
-| Mock Final | Take a timed, 5–25-question exam. The default is 20 questions in 45 minutes, with 16 from post-midterm material. Time and drafts persist through reload. Feedback unlocks after submission or expiry. Score written answers after the exam. |
+| Mock Final | Take the five-question, 100-point mock aligned with the announced final. Choose a practice duration. Time and drafts persist through reload. Feedback unlocks after submission or expiry. Score written answers after the exam. |
 | Simulations | Change inputs and compare the outputs used in study questions. See the model list below. |
 | Progress | Inspect concept-level attempts, confidence, format, flashcard familiarity, evaluation history and recent misconceptions. Export or import your history. |
 
 Start with the diagnostic. Use results to revisit weak concepts in the simulations and flashcards. Work through practice problems and retry missed concepts with alternate questions. Finish with a timed mock.
+
+### Announced final format
+
+| Question | Topic | Points |
+|---|---|---:|
+| Q1 | Short questions across the whole course | 20 |
+| Q2 | Time-triggered architecture and static schedulers | 20 |
+| Q3 | On-chip communication protocols | 20 |
+| Q4 | FreeRTOS queues, inter-task communication and memory management | 20 |
+| Q5 | CPU scheduling algorithms | 20 |
+
+The mock uses four 5-point practice parts per question and defaults to 45 minutes. These are app settings. After submission, the results show each question out of 20 and a total out of 100. Pending rubric parts are marked as unscored and the total updates when you mark them. Older mock exams remain in history with their original accuracy dashboard.
 
 ### Models and simulations
 
@@ -75,9 +87,9 @@ Open **Progress → Export progress** for a versioned JSON snapshot. **Import pr
 
 ## Verification and remaining work
 
-- The Node engine test passed bank integrity, coverage of every available lecture, all 20 formats, mock weighting, numerical and structured C grading, simulator scheduling, targeted retry, mastery and progress validation.
-- The Chrome browser test exercised every evaluation setup, rubric and objective scoring, hints, targeted retry, simulator controls, flashcards, practice, mock reload and automatic expiry, export/import and a narrow viewport. Desktop and mobile layouts were visually reviewed.
-- Lab scope is behavioral. Full register emulation, firmware execution, cycle-accurate peripherals, CAD-grade board geometry and exhaustive assessment coverage are outside this release. Rubric-scored accuracy depends on honest self-review. Mock format and duration are study settings because the final review sheet did not specify the official pattern. Browser storage can be cleared or unavailable in private browsing.
+- The Node engine test passed bank integrity, coverage of every available lecture, all 20 formats, the five-question mock and its point totals, numerical and structured C grading, simulator scheduling, targeted retry, mastery and progress validation.
+- The Chrome browser test exercised every evaluation setup, rubric and objective scoring, hints, targeted retry, simulator controls, flashcards, practice, mock section navigation, scoring and partial credit, rubric review, reload and automatic expiry, export/import and a narrow viewport. Desktop and mobile layouts were visually reviewed.
+- Lab scope is behavioral. Full register emulation, firmware execution, cycle-accurate peripherals, CAD-grade board geometry and exhaustive assessment coverage are outside this release. Rubric-scored accuracy depends on honest self-review. The mock follows the announced section topics and point totals. The practice subpart count and timer are app settings. Browser storage can be cleared or unavailable in private browsing.
 
 Run the engine checks with Node.js 22 or newer.
 

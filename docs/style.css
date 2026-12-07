@@ -190,3 +190,11 @@ progress::-moz-progress-bar{background:#228972}
 .board.model-2 .headers{color:#c3cbd5;letter-spacing:.5em}
 .serial-wave{margin:9px 0}
 .cells+.cells,.cells+.lab-tools{margin-top:9px}
+.exam-outline{list-style:none;margin:0;padding:0}
+.exam-outline li{display:flex;justify-content:space-between;gap:1rem;padding:.64rem 0;border-top:1px solid var(--line)}
+.exam-outline li>b{flex-shrink:0;color:var(--accent)}
+.exam-outline li small{color:var(--muted)}
+.exam-outline + .actions,.panel:has(.exam-outline) + .stats-strip{margin-top:16px}
+.mock-index-group + .mock-index-group{margin-top:12px}
+.mock-index-group h3{font-size:.82rem;margin-bottom:5px}
+.mock-section-title{font-size:.9rem;font-weight:650;color:var(--accent)}

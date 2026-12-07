@@ -155,5 +155,23 @@ variants.push(
   auto('hyperperiod','static','number','Find the hyperperiod in milliseconds of jobs released every 6, 8 and 12 ms.',24,[],{lab:'schedule',reveal:'Find the least common multiple of 6, 8 and 12. The first common multiple is 24 ms.'}),
   auto('stack-size','create','number','A 32-bit port has 4-byte StackType_t. How many bytes does a task stack depth of 192 reserve for the stack itself?',768,[],{reveal:'Multiply 192 stack units by 4 bytes per unit.'})
 );
-export const questions = [...def,...extras,...variants];
+const examExercises = [
+  auto('tta-major-a','static','number','Periodic jobs have periods 8, 12 and 18 ms. What is the major cycle length in ms?',72,[],
+    {unit:'ms',reveal:'LCM(8,12,18) = 2³ × 3² = 72 ms. At 72 ms all three release patterns align again.'}),
+  auto('tta-major-b','static','number','Periodic jobs have periods 9, 12 and 15 ms. What is the major cycle length in ms?',180,[],
+    {unit:'ms',reveal:'LCM(9,12,15) = 2² × 3² × 5 = 180 ms.'}),
+  auto('tta-frame-a','static','number','An aligned, nonpreemptive cyclic executive runs A (T=8, C=2, D=8) and B (T=12, C=3, D=5). All times are in ms. Choose the largest integer frame size in ms that divides both periods and passes the execution and deadline checks.',4,[],
+    {unit:'ms',reveal:'M = LCM(8, 12) = 24. The common divisors are 1, 2 and 4. The frame must be at least 3 ms. At m=4 both deadline bounds are 2m−gcd(m,T)=4 ms, within 8 and 5 ms.'}),
+  auto('tta-frame-b','static','number','Tasks have periods 10 and 15 ms, WCETs of 2 and 4 ms, and relative deadlines of 10 and 6 ms. What is the largest integer frame in ms that divides both periods and satisfies WCET and deadline alignment?',5,[],
+    {unit:'ms',reveal:'M = LCM(10, 15) = 30. Candidate common divisors are 1 and 5. Only 5 fits the WCET of 4. For m=5, both deadline bounds reduce to 5, at or below the deadlines.'}),
+  sequence('tta-grid-a','static','timeline','A static table dispatches each job in its release frame. A releases every 4 ms and uses 1 ms. B releases every 6 ms and uses 1 ms. Both release at zero. Fill the 2 ms frames for one hyperperiod.',['0–2','2–4','4–6','6–8','8–10','10–12'],['A','B','A + B','Idle'],['A + B','Idle','A','B','A','Idle'],
+    {lab:'schedule',reveal:'The releases are A at 0, 4 and 8, and B at 0 and 6. Two jobs fit together at zero because 1+1=2 ms. At 12 both release again.'}),
+  sequence('tta-grid-b','static','timeline','A static table uses 2 ms frames. A (T=4 ms, C=0.5 ms) and B (T=8 ms, C=1 ms) both first release at zero and run in their release frames. Fill one hyperperiod.',['0–2','2–4','4–6','6–8'],['A','B','A + B','Idle'],['A + B','Idle','A','Idle'],
+    {lab:'schedule',reveal:'The pattern repeats at LCM(4, 8)=8 ms. At zero, the combined execution time is 1.5 ms. The only other release in this hyperperiod is A at 4 ms.'}),
+  auto('tta-overrun','static','scenario','Two jobs assigned to one static 3 ms frame have WCETs of 1.5 and 1.8 ms. Each job fits alone. Will the frame meet its budget at both WCETs?','No. The frame needs 3.3 ms.', ['Yes. The maximum individual WCET is 1.8 ms.','No. The frame needs 3.3 ms.','Yes. The major cycle absorbs the excess.'],
+    {reveal:'A frame must accommodate the sum of execution times for jobs assigned to it, even if every individual WCET fits.'}),
+  auto('tta-deadline','static','scenario','A task has period 12 ms, WCET 2 ms and relative deadline 3 ms. Under the course’s aligned cyclic executive rule, compare 4 ms and 2 ms frames.','Only the 2 ms frame passes.',['Both frames pass.','Only the 4 ms frame passes.','Only the 2 ms frame passes.','Neither frame passes.'],
+    {reveal:'Each frame size divides 12 and fits WCET. For m=4 the bound is 8−4=4>3. For m=2 it is 4−2=2≤3.'}),
+];
+export const questions = [...def,...extras,...variants,...examExercises];
 export const questionById = Object.fromEntries(questions.map(q => [q.id,q]));

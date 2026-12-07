@@ -1,6 +1,6 @@
 # CSE 321 course coverage
 
-The application includes 57 tracked concepts and 183 original questions, covering 35 available lecture numbers. A full diagnostic includes each available number once. Lecture 1 contributes a question about course outcomes. Lecture 16 was intentionally absent. Numbering follows the actual lecture files.
+The application includes 57 tracked concepts and 191 original questions, covering 35 available lecture numbers. A full diagnostic includes each available number once. Lecture 1 contributes a question about course outcomes. Lecture 16 was intentionally absent. Numbering follows the actual lecture files.
 
 ## Lecture matrix
 
@@ -24,7 +24,7 @@ The application includes 57 tracked concepts and 183 original questions, coverin
 | 16 | — | Missing source | Intentionally absent. ISR and driver topics appear in L15 and L36. | 0 |
 | 17 | Lec17 (1).pptx | Clocks and Timers | System clock, SysTick, RTC and watchdog (2–8, 17–22)<br>Period, frequency and PWM duty (5, 9–11, 17–18; L18 slide 3) | 9 |
 | 18 | Lec18.pptx | Time Triggered Architecture | Timer compare and prescalers (4, 11–16) | 6 |
-| 19 | Lec19.pptx | Static Schedulers | Static cyclic schedule (7–8; TTA handout pp. 1–5) | 3 |
+| 19 | Lec19.pptx | Static Schedulers | Static cyclic schedule (7–8; TTA handout pp. 1–5) | 11 |
 | 20 | Lec20.pdf | Clocks and Timers in Embedded Systems: RTJ and WDT | Latency, jitter and drift (1–7)<br>Watchdog health checks (8–9) | 9 |
 | 21 | Lec21.pdf | UART | UART framing and timing (1–5, 7–12)<br>UART transmission buffers (7–12) | 9 |
 | 22 | Lec22.pdf | Review: UART / Inter Integrated Circuit | I²C framing, pull-ups and arbitration (7–15) | 3 |
@@ -123,8 +123,18 @@ The application includes 57 tracked concepts and 183 original questions, coverin
 
 - The solved midterm shows four recurring patterns. It asks learners to classify deadlines and justify hardware choices, compute bit-mask effects and show values, debug high-priority waiting behavior, and explain and repair a lost update. The local bank changes scenario, values and tasks while preserving the reasoning expected.
 - The midterm sample includes exact register and pointer interpretation, arithmetic, comparison and code-completion prompts. Its register/pinout and code screenshots informed the structured visual and C exercises.
-- The final sample calls for terminology, Uno R4 specifics, measurements, timed task creation, serial buses, clocks, race conditions, DMA, memory/Flash, HAL and scheduling traces. It says the exam covers lectures 1–36, with about 80% post-midterm. By default the mock uses 16 post-midterm and 4 earlier questions. Other counts round the earlier share to the nearest question. The source does not establish an official final format or exact scoring weights.
-- The TTA handout informs major/minor cycles, offline dispatch and frame reasoning. The tentative schedule was used for the final date and context. Actual lecture files supply numbering and titles.
+- The final sample calls for terminology, Uno R4 specifics, measurements, timed task creation, serial buses, clocks, race conditions, DMA, memory/Flash, HAL and scheduling traces. It says the exam covers lectures 1–36, with about 80% post-midterm. The later final announcement supplies the section format used by the mock.
+- The TTA handout informs major/minor cycles, offline dispatch and frame reasoning. The mock tests the hyperperiod, frame alignment and deadline bound, execution budget, and dispatch table placement. The tentative schedule was used for the final date and context. Actual lecture files supply numbering and titles.
+
+## Announced final sections
+
+| Question | Points | Principal lecture references |
+|---|---:|---|
+| Q1 · Short questions across the whole course | 20 | Samples course foundations, embedded C, timing, architecture, and systems integration across early and late lectures. |
+| Q2 · Time-triggered architecture and static schedulers | 20 | L18–19 and the TTA handout |
+| Q3 · On-chip communication protocols | 20 | L21–23, UART, I²C and SPI |
+| Q4 · FreeRTOS queues, ITC and memory management | 20 | L24–28 |
+| Q5 · CPU scheduling algorithms | 20 | L31–33 |
 
 ## Boundaries
 

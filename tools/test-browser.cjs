@@ -78,22 +78,39 @@ async function has(locator) { await locator.waitFor({state:'visible'}); }
     await click(page,'Start guided set');
     await has(page.getByRole('heading',{name:/Question 1 of/}));
     await nav(page,'Mock Final');
-    await page.getByLabel('Questions').fill('5');
-    await page.getByLabel('Minutes').fill('2');
+    for (const name of ['Whole-course short questions','Time-triggered architecture and static scheduling','On-chip communication protocols','FreeRTOS queues, ITC and memory management','CPU scheduling algorithms']) {
+      await has(page.locator('.exam-outline').getByText(name,{exact:false}));
+    }
+    await page.getByLabel('Practice time (minutes)').fill('2');
     await click(page,'Start timed exam');
-    await page.getByLabel('Question 2',{exact:true}).click();
+    await has(page.getByRole('heading',{name:'Question 1 of 5 · Part A'}));
+    await page.getByRole('button',{name:'Q2b',exact:true}).click();
+    const frameTask=await page.locator('.question h2').textContent();
+    const frameAnswer=frameTask.includes('T=8')?'4':'5';
+    await page.getByLabel('Your answer').fill(frameAnswer);
     await page.reload();
-    await has(page.getByRole('heading',{name:'Question 2 of 5'}));
+    await has(page.getByRole('heading',{name:'Question 2 of 5 · Part B'}));
+    assert.equal(await page.getByLabel('Your answer').inputValue(),frameAnswer);
+    await page.getByRole('button',{name:'Q2c',exact:true}).click();
+    await page.locator('select[name="slot"]').first().selectOption('A + B');
+    await page.getByRole('button',{name:'Q4b',exact:true}).click();
+    await page.getByLabel('Your answer').fill('A direct notification targets one task and is not a FIFO of messages.');
     assert.equal(await page.getByText('Rubric review',{exact:true}).count(),0);
     await click(page,'Submit exam');
     await has(page.getByRole('heading',{name:'Mock Final',exact:true}));
+    await has(page.getByRole('heading',{name:/Exam score · (5\.83|6\.25) \/ 100/}));
+    await click(page,'Score Q4b');
+    await page.getByRole('checkbox').first().check();
+    await click(page,'Save rubric score');
+    await page.getByRole('link',{name:'Back to results'}).click();
+    await has(page.getByRole('heading',{name:/Exam score · (?!5\.83|6\.25)/}));
     await nav(page,'Mock Final');
-    await page.getByLabel('Questions').fill('5');
-    await page.getByLabel('Minutes').fill('1');
+    await page.getByLabel('Practice time (minutes)').fill('1');
     await click(page,'Start timed exam');
     await page.clock.install();
     await page.clock.fastForward(61000);
     await has(page.getByText(/Time expired/));
+    await has(page.getByRole('heading',{name:'Exam score · 0 / 100'}));
     await nav(page,'Progress');
     const dl=page.waitForEvent('download');
     await click(page,'Export progress');
@@ -107,6 +124,6 @@ async function has(locator) { await locator.waitFor({state:'visible'}); }
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),390);
     if(snapshot) await mobile.screenshot({path:path.join(snapshot,'lab-mobile.png'),fullPage:true});
     assert.deepEqual(errors,[]);
-    console.log('Chrome passed: all evaluation setups, independent rubric and objective results, hints, targeted retry, 4 visual labs, flashcards, practice, timed mock persistence and expiry, export/import, and mobile width.');
+    console.log('Chrome passed: all evaluation setups, independent rubric and objective results, hints, targeted retry, 4 visual labs, flashcards, practice, five-question mock point totals, partial credit, rubric scoring, timer persistence and expiry, export/import, and mobile width.');
   } finally { await browser.close(); }
 })().catch(error=>{ console.error(error); process.exitCode=1; });

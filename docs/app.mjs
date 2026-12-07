@@ -1,6 +1,6 @@
 import { concepts, byConcept, lectures, topics } from './course.mjs';
 import { questions, questionById, types } from './questions.mjs';
-import { confidenceLevels, fresh, grade, importProgress, isNumeric, modes, present, results, reviewCard, rubric, select, stats } from './engine.mjs';
+import { confidenceLevels, examFormat, examParts, examPoints, examScore, examSections, fresh, grade, importProgress, isNumeric, modes, present, results, reviewCard, rubric, select, stats } from './engine.mjs';
 import { chooseLab, drawWaves, labNames, labView } from './labs.mjs';
 
 const app=document.querySelector('#app');
@@ -12,7 +12,7 @@ try {
 } catch { storageMessage='Saved progress could not be read. Export new progress before closing this tab.'; }
 let run=state.active, review=null, last=null, notice='', selectedCard=null, revealed=false, activeLab='mcu',
   conceptFilter='', focusTarget=false, showMistakes=false;
-let setup={mode:'diagnostic',lecture:2,topic:'FreeRTOS',difficulty:'',size:12,minutes:45,examSize:20,selectedTopics:[...topics]};
+let setup={mode:'diagnostic',lecture:2,topic:'FreeRTOS',difficulty:'',size:12,minutes:45,selectedTopics:[...topics]};
 const evaluationModes=['diagnostic','lecture','topic','hardware','freertos','math','code','weak','random','custom'];
 const e = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const escText = s=>e(s).replaceAll('\n','<br>');
@@ -31,6 +31,14 @@ const options = (items,chosen)=>items.map(entry=>{
 const head=(k,t,desc)=>'<p class="eyebrow">'+k+'</p><h1>'+t+'</h1>'+(desc?'<p class="intro">'+desc+'</p>':'');
 const current = ()=>run&&questionById[run.ids[run.index]];
 const row = ()=>run?.entries[run.index];
+const examPosition = i=>({question:Math.floor(i/examParts)+1, part:String.fromCharCode(97+i%examParts)});
+const questionLabel = (session,i) => {
+  const {question,part}=examPosition(i);
+  return session.format===examFormat ? 'Q'+question+part : 'Question '+(i+1);
+};
+const examAnswered = (q,answer)=>q.slots ? Array.isArray(answer) && answer.some(Boolean) : present(q,answer);
+const points = n=>Number(n.toFixed(2));
+
 function persist() {
   state.active=run?.mode==='mock'?run:null;
   try { localStorage.setItem(key,JSON.stringify(state)); storageMessage=''; }
@@ -45,7 +53,7 @@ function viewHome() {
     '<div class="actions">'+button('diagnostic','Start course diagnostic')+nav('mock','Open timed mock')+'</div>'+
     '<div class="hero-graphic" aria-hidden="true"><div class="board decorative"><div class="headers">● ● ● ● ● ● ● ● ●</div><div class="die-title">ARM<span>CORTEX-M4</span></div><div class="headers">● ● ● ● ● ● ● ● ●</div></div></div></div>'+
     '<section class="stats-strip"><div><b>35 / 36</b><span>Lecture numbers with sources</span></div><div><b>'+questions.length+'</b><span>Evaluation questions</span></div><div><b>'+concepts.length+'</b><span>Tracked concepts</span></div></section>'+
-    '<div class="section-title"><h2>Final exam study flow</h2><p>The final review covers the full course and estimates roughly 80% post-midterm material.</p></div>'+
+    '<div class="section-title"><h2>Final exam study flow</h2><p>The mock follows the announced five-question final, with 20 points per question.</p></div>'+
     '<div class="worklist">'+
     [['evaluation','Take a diagnostic','Answer first. See what you can explain and apply independently.'],
     ['progress','Find weak concepts','Review missed answers, confidence and evidence by concept.'],
@@ -96,9 +104,10 @@ function practiceView() {
     '<div class="actions">'+button('practice','Start guided set')+(run?nav('run','Resume current session'):'')+'</div></div>';
 }
 function mockView() {
-  return head('Simulate','Mock Final','Choose your time and question count. About four in five questions come from post-midterm lectures. Review and rubric scoring open after submission.')+
-    '<form id="mock-setup" class="panel setup"><div class="inline"><label>Minutes<input type="number" name="minutes" min="1" max="180" value="'+setup.minutes+'" required></label>'+
-    '<label>Questions<input type="number" name="examSize" min="5" max="25" value="'+setup.examSize+'" required></label></div>'+
+  return head('Simulate','Mock Final','Five questions worth 20 points each. In this mock, each question has four 5-point practice parts. Feedback opens after submission or time expiry.')+
+    '<form id="mock-setup" class="panel setup"><ol class="exam-outline">'+
+    examSections.map((title,i)=>'<li><span><b>Q'+(i+1)+'</b> '+e(title)+'</span><b>'+examPoints+' pts</b></li>').join('')+'</ol>'+
+    '<label class="compact">Practice time (minutes)<input type="number" name="minutes" min="1" max="180" value="'+setup.minutes+'" required></label>'+
     '<div class="actions"><button class="primary">Start timed exam</button>'+(run?.mode==='mock'?nav('run','Resume mock final'):'')+'</div></form>';
 }
 function coverageView() {
@@ -142,7 +151,7 @@ function launch(mode,settings={}) {
   if(!selected.length) { notice='No questions match these filters. Try another topic or difficulty.'; render(); return; }
   const now=Date.now();
   run={id:globalThis.crypto?.randomUUID?.() || String(now),mode,ids:selected.map(q=>q.id),started:now,index:0,entries:[],drafts:{},
-    ...(mode==='mock'?{deadline:now+setup.minutes*60000}:{})};
+    ...(mode==='mock'?{deadline:now+setup.minutes*60000,format:examFormat}:{})};
   review=null; showMistakes=false;
   notice=mode!=='diagnostic' && settings.size>selected.length ? 'Loaded all '+selected.length+' questions matching these settings.' : '';
   persist(); go('run');
@@ -160,10 +169,10 @@ function finalize(reason) {
   for(let i=0;i<run.ids.length;i++) {
     if(run.entries[i]) continue;
     const q=questionById[run.ids[i]], draft=run.drafts?.[i] || {};
-    const answered=present(q,draft.answer);
+    const answered=run.mode==='mock'?examAnswered(q,draft.answer):present(q,draft.answer);
     run.entries[i]=makeEntry(q,draft,answered?grade(q,draft.answer):0,!answered);
   }
-  const completed={id:run.id,ids:run.ids,entries:run.entries,mode:run.mode,started:run.started,finished:Date.now(),reason};
+  const completed={id:run.id,ids:run.ids,entries:run.entries,mode:run.mode,started:run.started,finished:Date.now(),reason,...(run.format?{format:run.format}:{})};
   state.history.push(completed);
   state.attempts.push(...completed.entries);
   state.attempts.sort((a,b)=>a.date-b.date);
@@ -224,16 +233,35 @@ function feedback(q,a,allowScore) {
     '<div class="actions">'+(simulation(q)?nav('labs/'+simulation(q),'Related simulation'):'')+nav('flashcards/'+c.id,'Related flashcard')+'</div>'+
     controls+'</section>';
 }
+function mockIndex(session) {
+  const indexButton = i => {
+    const name=questionLabel(session,i);
+    const answered=examAnswered(questionById[session.ids[i]],session.drafts?.[i]?.answer);
+    return button('jump',session.format===examFormat?examPosition(i).part.toUpperCase():String(i+1),
+      i===session.index?'primary':answered?'answered':'secondary',
+      'data-index="'+i+'" aria-label="'+name+'" title="'+(answered?'Answered':'Unanswered')+'"'+(i===session.index?' aria-current="step"':''));
+  };
+  const sections=session.format===examFormat?examSections.map((title,i)=>
+    '<div class="mock-index-group"><h3>Q'+(i+1)+' · '+e(title)+'</h3><div class="index-grid">'+
+    Array.from({length:examParts},(_,part)=>indexButton(i*examParts+part)).join('')+'</div></div>').join(''):
+    '<div class="index-grid">'+session.ids.map((_,i)=>indexButton(i)).join('')+'</div>';
+  return '<aside class="panel question-index"><h2>Exam questions</h2>'+sections+'<p>Your work is saved in this browser as you go.</p></aside>';
+}
 function runView() {
   if(!run) return head('Study session','No active session','')+nav('evaluation','Open Evaluation Center');
   const q=current(), draft=getDraft(), a=row(), mock=run.mode==='mock';
   const lab=simulation(q), visual=lab && !['definition','number'].includes(q.type) &&
     (q.lab || ['hardware','label','timeline','wave','match'].includes(q.type));
   const displayAnswer=a?.answer ?? draft.answer;
-  return '<div class="session-top"><div><p class="eyebrow">'+modes[run.mode]+'</p><h1>Question '+(run.index+1)+' <small>of '+run.ids.length+'</small></h1></div>'+
+  const position=examPosition(run.index);
+  const heading=run.format===examFormat
+    ? 'Question '+position.question+' <small>of '+examSections.length+' · Part '+position.part.toUpperCase()+'</small>'
+    : 'Question '+(run.index+1)+' <small>of '+run.ids.length+'</small>';
+  return '<div class="session-top"><div><p class="eyebrow">'+modes[run.mode]+'</p><h1>'+heading+'</h1></div>'+
     (mock?'<div class="timer" id="timer" role="timer"></div>':'')+'</div>'+
     '<progress max="'+run.ids.length+'" value="'+(run.index+1)+'" aria-label="Session position"></progress>'+
     '<div class="question-layout"><section class="panel question"><div class="question-meta"><span class="tag">'+types[q.type]+'</span><span>L'+subgroup(q).lecture+' · '+e(subgroup(q).topic)+'</span></div>'+
+    (run.format===examFormat?'<p class="mock-section-title">'+e(examSections[position.question-1])+' · '+examPoints/examParts+' points</p>':'')+
     '<h2>'+escText(q.prompt)+'</h2>'+
     (visual?'<div id="embedded-lab">'+labView(lab,q,displayAnswer,Boolean(a)&&!mock)+'</div>':'')+
     (a&&!mock?feedback(q,a,true):
@@ -244,8 +272,17 @@ function runView() {
       (!mock&&draft.hints<2?button('hint','Show hint','secondary'):'')+
       (mock?button('finish','Submit exam','secondary'):button('skip','Skip','secondary'))+'</div></form>')+
     (a&&!mock?'<div class="actions">'+button('next',run.index+1===run.ids.length?'See results':'Next question')+'</div>':'')+
-    '</section>'+ (mock?'<aside class="panel question-index"><h2>Exam questions</h2><div class="index-grid">'+run.ids.map((_,i)=>
-      button('jump',String(i+1),i===run.index?'primary':present(questionById[run.ids[i]],run.drafts?.[i]?.answer)?'answered':'secondary','data-index="'+i+'" aria-label="Question '+(i+1)+'"')).join('')+'</div><p>Your work is saved in this browser as you go.</p></aside>':'')+'</div>';
+    '</section>'+(mock?mockIndex(run):'')+'</div>';
+}
+function mockScorecard(session) {
+  const sections=examScore(session);
+  if (!sections) return '';
+  const pending=sections.reduce((sum,s)=>sum+s.pending,0);
+  const total=sections.reduce((sum,s)=>sum+s.earned,0);
+  return '<section class="panel"><h2>Exam score · '+points(total)+' / '+(examSections.length*examPoints)+'</h2>'+
+    (pending?'<p>'+pending+' written '+(pending===1?'part needs':'parts need')+' rubric scoring. The score updates as you mark them.</p>':'')+
+    '<ol class="exam-outline">'+sections.map((s,i)=>'<li><span><b>Q'+(i+1)+'</b> '+e(s.title)+
+      (s.pending?' <small>· '+s.pending+' unscored</small>':'')+'</span><b>'+points(s.earned)+' / '+s.maximum+'</b></li>').join('')+'</ol></section>';
 }
 function resultsView() {
   if(!last) return head('Review','Evaluation results','Choose a completed session from Progress.')+nav('progress','Open progress');
@@ -254,10 +291,11 @@ function resultsView() {
   const ungraded=d.rows.map((a,i)=>[a,i]).filter(([a])=>a.score===null);
   const suggestions=due.length?due:[...new Set(d.rows.map(a=>questionById[a.q].concept))].filter(id=>stats(state,id).level!=='Mastered').slice(0,3);
   return head('Session results',modes[last.mode],date(last.finished)+(last.reason==='Time expired'?' · Time expired':''))+
+    mockScorecard(last)+
     '<div class="stats-strip"><div><b>'+(d.scored.length?percent(d.points/d.scored.length):'—')+'</b><span>Overall accuracy · '+d.scored.length+'/'+d.rows.length+' scored</span></div>'+
     '<div><b>'+d.wrong.length+'</b><span>Below full credit</span></div><div><b>'+d.hinted.length+'</b><span>Used hints</span></div></div>'+
     (ungraded.length?'<section class="panel"><h2>Score written answers</h2><p>Rubric-scored responses count after you mark their criteria.</p><div class="actions">'+ungraded.map(([a,i])=>
-      button('review','Score question '+(i+1),'secondary','data-index="'+i+'"')).join('')+'</div></section>':'')+
+      button('review','Score '+questionLabel(last,i),'secondary','data-index="'+i+'"')).join('')+'</div></section>':'')+
     '<div class="actions dashboard">'+button('mistakes',showMistakes?'Show all responses':'Review mistakes','secondary')+
     button('retry','Retry incorrect concepts','primary',due.length?'':'disabled')+button('weak','Study weak topics','secondary')+
     button('another','Generate another evaluation','secondary')+nav('home','Continue studying')+nav('mock','Start a mock final')+'</div>'+
@@ -270,7 +308,7 @@ function resultsView() {
     '<h2>'+(showMistakes?'Missed and hinted responses':'Responses')+'</h2><div class="stack">'+last.entries.map((a,i)=>{
       const q=questionById[a.q];
       if(showMistakes && !(a.hints || (isMarked(a)&&a.score<1))) return '';
-      return '<div class="panel history"><div><b>Q'+(i+1)+' · '+e(subgroup(q).name)+'</b><small>'+
+      return '<div class="panel history"><div><b>'+questionLabel(last,i)+' · '+e(subgroup(q).name)+'</b><small>'+
         (a.skipped?'Unanswered':label(a.score))+' · '+a.hints+' hint'+(a.hints===1?'':'s')+' · '+e(a.confidence||'Unrated')+'</small></div>'+
         button('review',isMarked(a)?'Review response':'Open rubric','secondary','data-index="'+i+'"')+'</div>';
     }).join('')+'</div>';
@@ -278,7 +316,7 @@ function resultsView() {
 function reviewView() {
   if(!last||review===null||!last.entries[review]) return resultsView();
   const a=last.entries[review], q=questionById[a.q];
-  return head('Response '+(review+1),e(subgroup(q).name),escText(q.prompt))+nav('results','Back to results')+
+  return head(questionLabel(last,review)+' response',e(subgroup(q).name),escText(q.prompt))+nav('results','Back to results')+
     (simulation(q)?labView(simulation(q),q,a.answer,true):'')+feedback(q,a,true);
 }
 function redrawEmbedded() {
@@ -327,7 +365,7 @@ app.addEventListener('input',ev=>{
   if(input.name==='slot') redrawEmbedded();
   if(run.mode==='mock') {
     const mark=document.querySelector('.index-grid [data-index="'+run.index+'"]');
-    if(mark) mark.title=present(q,draft.answer)?'Answered':'Unanswered';
+    if(mark) mark.title=examAnswered(q,draft.answer)?'Answered':'Unanswered';
     persist();
   }
 });
@@ -349,7 +387,7 @@ app.addEventListener('change',async ev=>{
   }
 });
 function submitQuestion(q,draft) {
-  if(!present(q,draft.answer) || (!draft.confidence && run.mode!=='mock')) {
+  if(run.mode!=='mock' && (!present(q,draft.answer) || !draft.confidence)) {
     notice=present(q,draft.answer)?'Choose your confidence before submitting.':'Enter a complete answer first.';
     render(); return;
   }
@@ -370,8 +408,8 @@ app.addEventListener('submit',ev=>{
     launch(setup.mode,settings);
   }
   if(form.id==='mock-setup') {
-    setup.minutes=Number(data.get('minutes')); setup.examSize=Number(data.get('examSize'));
-    launch('mock',{size:setup.examSize});
+    setup.minutes=Number(data.get('minutes'));
+    launch('mock');
   }
   if(form.id==='answer-form') submitQuestion(current(),getDraft());
   if(form.classList.contains('rubric-form')) {
