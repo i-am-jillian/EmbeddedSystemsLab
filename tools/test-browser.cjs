@@ -86,7 +86,7 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     await visible(page.getByRole('heading',{name:'Fixed-priority response-time analysis'}));
     await page.getByRole('navigation',{name:'Formula topics'}).getByRole('link',{name:/Q2/}).click();
     await visible(page.getByRole('heading',{name:'Prescaler, timer count and compare TOP'}));
-    assert.equal(await page.getByRole('heading',{name:'Fixed-priority response-time analysis'}).count(),0);
+    await page.getByRole('heading',{name:'Fixed-priority response-time analysis'}).waitFor({state:'hidden'});
     await topic(page,/TTA/).click();
     await page.getByLabel('Subtopic').selectOption('Frame checks');
     await visible(card.getByText('Frame alignment',{exact:true}));
