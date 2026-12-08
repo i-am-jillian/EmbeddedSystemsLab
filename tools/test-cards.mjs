@@ -3,13 +3,24 @@ import { sections } from '../docs/cards.mjs';
 import { emptyProgress, moveIndex, readProgress, saveProgress } from '../docs/progress.mjs';
 
 assert.deepEqual(sections.map(s=>s.id),['whole','tta','protocols','freertos','cpu']);
-assert.deepEqual(sections.map(s=>s.cards.length),[68,28,34,89,46]);
+assert.deepEqual(sections.map(s=>s.cards.length),[68,44,34,89,46]);
 const cards=sections.flatMap(s=>s.cards);
-assert.equal(cards.length,265);
+assert.equal(cards.length,281);
 assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
 assert.ok(cards.every(c=>c.term && c.definition && c.group && c.source));
 for(const pattern of [/RMS/,/DMS/,/EDF/,/RTA recurrence/,/FCFS/,/SRTF/,/Round robin/,/Waiting time/]) {
   assert.ok(sections[4].cards.some(c=>pattern.test(c.term)),String(pattern));
+}
+const q2=sections[1];
+const q2Groups={
+  'How the scheduler works':['Time-triggered architecture (TTA)','Event-triggered execution','Static schedule','Static cyclic executive','Dispatch','Non-preemptive execution','Determinism'],
+  'Reading the timeline':['Task vs. job','Release vs. start','Period, WCET and deadline','Relative vs. absolute deadline','Minor cycle (frame)','Major cycle (hyperperiod)','Idle margin','Frame overrun'],
+  'What keeps it on time':['Hardware timer, tick and timer ISR','Prescaler','Hardware timer compare','Clear Timer on Compare Match (CTC)','Latency','Scheduling jitter','Clock drift','Guard band','Watchdog'],
+  'Frame checks and calculations':['Frame alignment','Worked dispatch table','Worked timer compare'],
+};
+assert.deepEqual([...new Set(q2.cards.map(c=>c.group))],Object.keys(q2Groups));
+for(const [group,terms] of Object.entries(q2Groups)) {
+  for(const term of terms) assert.ok(q2.cards.some(c=>c.group===group&&c.term===term),group+': '+term);
 }
 const q4=sections[3];
 assert.deepEqual([...new Set(q4.cards.map(c=>c.group))],['Queues','ITC and synchronization','Memory management']);
@@ -38,4 +49,4 @@ migrated.last.whole=cards[0].id;
 saveProgress(store,migrated);
 assert.deepEqual(readProgress(store,sections),migrated);
 assert.deepEqual(JSON.parse(store.getItem('cse321.embedded-systems-lab.v1')).history,['keep']);
-console.log('265 cards in five decks, references and CPU scheduling topics present. Tested navigation and legacy/local progress.');
+console.log('281 cards in five decks, references and CPU scheduling topics present. Tested navigation and legacy/local progress.');

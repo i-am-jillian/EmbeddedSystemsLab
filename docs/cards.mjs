@@ -78,19 +78,43 @@ Driver vs. HAL~A driver knows the specific hardware registers. A hardware abstra
   },
   {
     id:'tta', short:'TTA & static scheduling', title:'Time-triggered architecture & static scheduling',
-    description:'Major and minor cycles, frame checks, and filling a dispatch table.',
-    text:`# Timing and the dispatch table
-Time-triggered architecture (TTA)~Work starts at predetermined times driven by a hardware clock. This makes the timing repeatable.~L18–19
-Event-triggered execution~Work is released by events such as incoming data or a button press. Its release time can vary.~L18–19
-Static cyclic executive~A task dispatcher follows a table calculated before runtime, then repeats the table each major cycle.~L19~static
-Offline dispatch table~A list that says which jobs run in each frame. The runtime mostly advances the table and runs that frame's jobs.~L19, TTA handout~dispatch
-System tick vs. frame~A tick is a periodic timer event. A frame is a dispatch slot whose start aligns with the timer. A frame may span more than one base tick.~L18–19, TTA handout
-Major cycle (hyperperiod)~The interval after which all periodic release patterns repeat. M = LCM of all task periods.~L19, TTA handout~major
+    description:'Learn how the schedule works, then practice the frame and timer calculations.',
+    text:`# How the scheduler works
+Time-triggered architecture (TTA)~Work runs at planned times. A periodic hardware timer tells the scheduler when to advance.~L18–19
+Event-triggered execution~Work starts in response to an event, like a button press or a message arriving.~L18–19
+Static schedule~The tasks, their order and their timing are planned before the system runs.~L18–19
+Static cyclic executive~Code that follows the static schedule. It goes back to the beginning after the last slot and repeats.~L19~static
+Dispatch~Start the job assigned to the current slot. If the slot has no assigned work, the CPU can stay idle.~L19, TTA handout
+Non-preemptive execution~Once a job starts, the scheduler lets it finish before it dispatches the next job. An interrupt can still run.~L19, TTA handout
+Determinism~Timing is predictable under the assumptions used to plan the schedule, such as bounded execution time.~L19–20
+Offline dispatch table~A list of which jobs should run in each frame. The cyclic executive follows this list at runtime.~L19, TTA handout~dispatch
+# Reading the timeline
+Task vs. job~A task is recurring work. A job is one instance of that work. A sensor task can release a new job every 5 ms.~L19, TTA handout
+Release vs. start~A released job is eligible to run. It starts when it actually gets the CPU. It might wait between release and start.~L19, TTA handout
+Period, WCET and deadline~Period is the time between releases. WCET is the most CPU time a job is assumed to need. A deadline says when the job must finish.~TTA handout, L32–33
+Relative vs. absolute deadline~A relative deadline is time allowed after release. An absolute deadline is the finish-by point on the timeline. A job released at 4 ms with a relative deadline of 3 ms must finish by 7 ms.~L19, TTA handout
+Minor cycle (frame)~One window, also called a slot, in the schedule. It holds scheduled jobs or stays idle.~L19, TTA handout~minor
+Major cycle (hyperperiod)~One full pass through the repeating schedule. At the end, the same pattern begins again.~L19, TTA handout~major
+Idle margin~Also called slack here. It is the time left in a frame after accounting for the scheduled work.~TTA handout
+Frame overrun~The scheduled work runs past the end of its allotted frame. That can delay work in the next frame.~L19–20, TTA handout
+# What keeps it on time
+Hardware timer, tick and timer ISR~The timer produces regular ticks. Its interrupt service routine records each tick so the scheduler knows when to advance.~L17–19
+System tick vs. frame~The tick is a periodic timer event. The frame is the scheduled work window. A frame may span more than one base tick.~L18–19, TTA handout
+Prescaler~Divides the clock supplied to the timer, so the counter advances less often.~L17–19
+Hardware timer compare~A compare match happens when the counter reaches the target value. Hardware can raise an interrupt at that point.~L17–19
+Clear Timer on Compare Match (CTC)~In CTC mode the counter clears on a compare match. With the same clock and target, the counting pattern repeats at a regular interval.~L18–19
+Latency~The time from a trigger to its response. A timer ISR that starts 4 µs after the timer event has 4 µs of start latency.~L20
+Scheduling jitter~How much event or response timing varies across occurrences. Response delays of 4, 6 and 5 µs show variation even if every response meets its deadline.~L20
+Clock drift~A gradual change in clock frequency over time. This can cause scheduled ticks to slowly move away from their expected times.~L17, L20
+Guard band~Extra time reserved in or between slots to absorb timing variation. It reduces the time available for scheduled work.~L20
+Watchdog~A timer that can reset the system if software fails to refresh it by its timeout. Refresh it only after checking that required work made progress.~L17, L20
+Flag vs. tick counter~A flag records that at least one tick happened. A counter can tell the scheduler that several ticks went by before it caught up.~L19, TTA handout
+Why keep the timer ISR short?~Long interrupt work can delay other events and introduce jitter. Record the tick quickly and let the scheduler dispatch longer work.~L19–20
+Scheduling jitter and measurement~Jitter is variation in timing. Toggle a marker pin at the event of interest and use a scope or logic analyzer to compare many edges.~L20
+# Frame checks and calculations
+Hyperperiod calculation~Take the least common multiple (LCM) of all the task periods to find the major cycle.~L19, TTA handout
 Worked hyperperiod~Periods 4, 6 and 8 ms give LCM = 24 ms. The separate release patterns align again at t = 24 ms.~TTA handout
-Minor cycle (frame)~One fixed-length slot of m time units in the major cycle, where the scheduler places jobs.~L19, TTA handout~minor
 Number of frames~Divide major cycle by frame size. A 24 ms cycle with 4 ms frames has six frames.~TTA handout
-Period, WCET and deadline~T is time between releases. C is worst-case execution time. D is the maximum allowed time from release to finish.~TTA handout, L32–33
-# Frame constraints
 Frame alignment~In the aligned model taught in class, m divides the major cycle and each period. Test divisibility, not just m ≤ GCD(T₁, T₂, …).~TTA handout
 Largest aligned candidate~For periods 8 and 12 ms, GCD = 4, so integer candidates that divide both are 1, 2 and 4 ms. Check execution and deadlines next.~TTA handout
 Execution-fit test~A nonpreemptive frame must fit the longest job: max(Cᵢ) ≤ m. A 3 ms job cannot fit in a 2 ms slot.~TTA handout
@@ -99,17 +123,10 @@ Deadline check in the aligned case~If m divides Tᵢ, gcd(m,Tᵢ) = m and the bo
 Worked frame-size check~For T=8 and 12 ms, C=2 and 3 ms, and D=8 and 5 ms, m=4 passes. It divides both periods, fits both jobs individually, and 4 ≤ both deadlines.~TTA handout
 When no unsplit frame fits~If the longest job is 4 ms and every aligned candidate is at most 3 ms, this frame model has no valid size. Change the design or analyze a model that permits splitting.~TTA handout
 Frame capacity~Add all the WCETs assigned to that frame. Each job can fit individually while their combined work still exceeds the frame.~TTA handout~budget
-Idle margin~Frame length minus the sum of the assigned execution times. In a 2 ms frame, 1.5 ms of work leaves 0.5 ms idle.~TTA handout
-Frame overrun~The scheduled jobs take longer than their frame budget. They can delay the next frame unless the design detects or handles the overrun.~L19–20, TTA handout
 Legal frame placement~The job must already be released when its frame starts, finish by its absolute deadline, and fit with the other jobs placed there.~TTA handout
 Worked dispatch table~A releases every 4 ms and B every 6 ms. Both start at 0 and take 1 ms. In 2 ms release frames across 12 ms: A+B, idle, A, B, A, idle.~TTA handout
-# Timer implementation
-Hardware timer compare~When a counter reaches the configured compare value, hardware can raise an interrupt that marks the next frame.~L17–19
 Timer prescaler and compare TOP~Tick rate = source frequency ÷ prescaler. If the counter runs from 0 through TOP, use TOP = ticks per interval − 1.~L18–19~timercount
 Worked timer compare~At 16 MHz with prescaler 64, the timer counts at 250 kHz. One millisecond is 250 counts, so TOP = 249.~L18–19
-Flag vs. tick counter~A Boolean flag can merge two timer ticks into one if neither is processed in time. A counter helps detect that the dispatcher fell behind.~L19, TTA handout
-Why keep the timer ISR short?~Long ISR work delays other interrupts and can make dispatch timing vary. Record the tick and do scheduled work outside the ISR.~L19–20
-Scheduling jitter and measurement~Jitter is variation in timing. Toggle a marker pin at the event of interest and use a scope or logic analyzer to compare many edges.~L20
 `
   },
   {

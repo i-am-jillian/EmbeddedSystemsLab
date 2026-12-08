@@ -17,15 +17,16 @@ Lectures 2–15, 17–20, 24, 29–30 and 34–36, plus the final sample sheet. 
 
 ## Q2 · Time-triggered architecture & static scheduling
 
-Major and minor cycles, frame checks, and filling a dispatch table.
+Start with the three concept groups, then use the calculation cards to work through frame and timer problems.
 
 | Subtopic | Cards | Representative terms |
 |---|---:|---|
-| Timing and the dispatch table | 10 | Time-triggered architecture (TTA), Event-triggered execution, Static cyclic executive, Offline dispatch table |
-| Frame constraints | 12 | Frame alignment, Largest aligned candidate, Execution-fit test, Deadline-alignment test |
-| Timer implementation | 6 | Hardware timer compare, Timer prescaler and compare TOP, Worked timer compare, Flag vs. tick counter |
+| How the scheduler works | 8 | TTA, cyclic executive, dispatch, determinism |
+| Reading the timeline | 8 | Release vs. start, relative and absolute deadlines, hyperperiod, slack |
+| What keeps it on time | 13 | Timer ISR, prescaler, CTC, latency, jitter, drift, guard band, watchdog |
+| Frame checks and calculations | 15 | Hyperperiod calculation, deadline alignment, dispatch table, compare TOP |
 
-Lectures 17–20 and the TTA static scheduler handout. The frame divisibility checks follow the aligned model in the handout.
+Lectures 17–20, the TTA static scheduler handout, and Jill’s Q2 concept checklist. The frame divisibility checks follow the aligned model in the handout.
 
 ## Q3 · On-chip communication protocols
 

@@ -21,6 +21,13 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     assert.equal(await page.getByText(/mock final|simulations/i).count(),0);
     await topic(page,/TTA/).click();
     await visible(page.getByRole('heading',{name:'Time-triggered architecture & static scheduling'}));
+    await visible(page.getByText('1 / 44',{exact:true}));
+    await control(page,'All terms').click();
+    for(const [group,term] of [['How the scheduler works','Determinism'],['Reading the timeline','Release vs. start'],['What keeps it on time','Clear Timer on Compare Match (CTC)']]) {
+      await page.getByLabel('Subtopic').selectOption(group);
+      await page.getByLabel('Search terms').fill(term);
+      await visible(page.getByRole('heading',{name:term,exact:true}));
+    }
     await topic(page,/Communication/).click();
     await visible(page.getByRole('heading',{name:'On-chip communication protocols'}));
     await topic(page,/FreeRTOS/).click();
@@ -75,8 +82,8 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
       .getByRole('button',{name:'Study card'}).click();
     await visible(card.getByText('Worked RTA iteration',{exact:true}));
     await topic(page,/TTA/).click();
-    await page.getByLabel('Subtopic').selectOption('Frame constraints');
-    await visible(card.getByText('Frame alignment',{exact:true}));
+    await page.getByLabel('Subtopic').selectOption('Frame checks and calculations');
+    await visible(card.getByText('Hyperperiod calculation',{exact:true}));
     const mobile=await browser.newPage({viewport:{width:390,height:780},isMobile:true,deviceScaleFactor:1});
     await mobile.goto(url+'#cpu');
     await visible(mobile.getByRole('heading',{name:'CPU scheduling algorithms'}));

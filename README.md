@@ -1,6 +1,6 @@
 # CSE 321 Flashcards
 
-A compact, browser-based study site for the five announced final-exam questions. There are 265 flashcards with plain-language explanations and worked examples where helpful.
+A compact, browser-based study site for the five announced final-exam questions. There are 281 flashcards with plain-language explanations and worked examples where helpful.
 
 ## Study
 
@@ -11,7 +11,7 @@ Pick Q1–Q5, then click the card to flip it. Use Previous/Next or the arrow key
 | Question | Topic | Cards |
 |---|---|---:|
 | Q1 | Whole-course short questions | 68 |
-| Q2 | Time-triggered architecture and static scheduling | 28 |
+| Q2 | Time-triggered architecture and static scheduling | 44 |
 | Q3 | On-chip communication protocols | 34 |
 | Q4 | FreeRTOS queues, inter-task communication and memory | 89 |
 | Q5 | CPU scheduling algorithms | 46 |
