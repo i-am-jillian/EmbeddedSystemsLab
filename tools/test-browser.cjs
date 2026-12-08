@@ -17,11 +17,13 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     const response=await page.goto(url+'#flashcards');
     assert.equal(response.status(),200);
     await visible(page.getByRole('heading',{name:'Whole-course review'}));
-    assert.equal(await page.locator('#decks a').count(),5);
+    assert.equal(await page.locator('#decks a:not(.formula-nav)').count(),5);
     assert.equal(await page.getByText(/mock final|simulations/i).count(),0);
+    await page.keyboard.press('ArrowLeft');
+    await visible(page.getByRole('link',{name:'Take Q1 quiz'}));
     await topic(page,/TTA/).click();
     await visible(page.getByRole('heading',{name:'Time-triggered architecture & static scheduling'}));
-    await visible(page.getByText('1 / 44',{exact:true}));
+    await visible(page.getByText('1 / 36',{exact:true}));
     await control(page,'All terms').click();
     for(const [group,term] of [['How the scheduler works','Determinism'],['Reading the timeline','Release vs. start'],['What keeps it on time','Clear Timer on Compare Match (CTC)']]) {
       await page.getByLabel('Subtopic').selectOption(group);
@@ -32,7 +34,7 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     await visible(page.getByRole('heading',{name:'On-chip communication protocols'}));
     await topic(page,/FreeRTOS/).click();
     await visible(page.getByRole('heading',{name:'FreeRTOS queues, ITC & memory'}));
-    await visible(page.getByText('1 / 89',{exact:true}));
+    await visible(page.getByText('1 / 88',{exact:true}));
     await control(page,'All terms').click();
     for (const [group,term] of [['Queues','xQueueReset'],['ITC and synchronization','portYIELD_FROM_ISR'],['Memory management','vApplicationStackOverflowHook']]) {
       await page.getByLabel('Subtopic').selectOption(group);
@@ -41,7 +43,7 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     }
     await topic(page,/CPU scheduling/).click();
     await visible(page.getByRole('heading',{name:'CPU scheduling algorithms'}));
-    await visible(page.getByText('1 / 57',{exact:true}));
+    await visible(page.getByText('1 / 47',{exact:true}));
     if(snapshot) await page.screenshot({path:path.join(snapshot,'cpu-desktop.png'),fullPage:true});
     const card=page.locator('.flashcard');
     await visible(card.getByText('CPU scheduler',{exact:true}));
@@ -76,23 +78,41 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     await control(page,'All terms').click();
     await page.getByLabel('Search terms').fill('dynamic');
     await visible(page.getByRole('heading',{name:'EDF',exact:true}));
-    await page.getByLabel('Subtopic').selectOption('Worked scheduling practice');
-    await page.getByLabel('Search terms').fill('worst-case response');
-    await visible(page.getByRole('heading',{name:'Worked RTA iteration'}));
-    assert.equal(await page.getByRole('heading',{name:'RMS',exact:true}).count(),0);
-    if(snapshot) await page.screenshot({path:path.join(snapshot,'cpu-terms.png'),fullPage:true});
-    await page.locator('.term-row').filter({has:page.getByRole('heading',{name:'Worked RTA iteration'})})
+    await page.locator('.term-row').filter({has:page.getByRole('heading',{name:'EDF',exact:true})})
       .getByRole('button',{name:'Study card'}).click();
-    await visible(card.getByText('Worked RTA iteration',{exact:true}));
+    await visible(card.getByText('EDF',{exact:true}));
+    await topic(page,'Formulas').click();
+    await visible(page.getByRole('heading',{name:'Formulas you should know'}));
+    await visible(page.getByRole('heading',{name:'Fixed-priority response-time analysis'}));
+    await page.getByRole('navigation',{name:'Formula topics'}).getByRole('link',{name:/Q2/}).click();
+    await visible(page.getByRole('heading',{name:'Prescaler, timer count and compare TOP'}));
+    assert.equal(await page.getByRole('heading',{name:'Fixed-priority response-time analysis'}).count(),0);
     await topic(page,/TTA/).click();
-    await page.getByLabel('Subtopic').selectOption('Frame checks and calculations');
-    await visible(card.getByText('Hyperperiod calculation',{exact:true}));
+    await page.getByLabel('Subtopic').selectOption('Frame checks');
+    await visible(card.getByText('Frame alignment',{exact:true}));
+    for(const [id,count] of [['whole',17],['tta',15],['protocols',15],['freertos',15],['cpu',17]]) {
+      await page.goto(url+'#'+id);
+      await control(page,'All terms').click();
+      await page.getByRole('link',{name:/Take Q[1-5] quiz/}).click();
+      await visible(page.getByText(new RegExp(count+' multiple-choice questions')));
+      await control(page,'Start quiz').click();
+      assert.equal(await page.getByRole('radio').count(),4);
+      assert.equal(await control(page,'Next question').isEnabled(),false);
+      for(let i=0;i<count;i++) {
+        await page.getByRole('radio').first().check();
+        await control(page,i===count-1?'Submit quiz':'Next question').click();
+      }
+      await visible(page.getByRole('heading',{name:/Q[1-5] quiz results/}));
+      await visible(page.locator('.quiz-score'));
+      assert.match(await page.locator('.quiz-score').textContent(),new RegExp(' / '+count+'$'));
+      await visible(page.getByText('See all answers',{exact:true}));
+    }
     const mobile=await browser.newPage({viewport:{width:390,height:780},isMobile:true,deviceScaleFactor:1});
     await mobile.goto(url+'#cpu');
     await visible(mobile.getByRole('heading',{name:'CPU scheduling algorithms'}));
     assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth),390);
     if(snapshot) await mobile.screenshot({path:path.join(snapshot,'cpu-mobile.png'),fullPage:true});
     assert.deepEqual(errors,[]);
-    console.log('Chrome passed: five public decks, obsolete route fallback, card flip/navigation/keyboard, rating, starring, persistence, subtopics, searchable terms, and 390 px layout.');
+    console.log('Chrome passed: five public decks, obsolete route fallback, card flip/navigation/keyboard, rating, starring, persistence, subtopics, searchable terms, separate formulas, five full quizzes and 390 px layout.');
   } finally {await browser.close();}
 })().catch(error=>{ console.error(error); process.exitCode=1; });

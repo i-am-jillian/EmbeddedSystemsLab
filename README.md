@@ -1,22 +1,26 @@
 # CSE 321 Flashcards
 
-A compact, browser-based study site for the five announced final-exam questions. There are 292 flashcards with plain-language explanations and worked examples where helpful.
+A browser-based study site for the five announced final-exam questions. It includes 299 concept flashcards, 33 formula entries with worked examples, and five multiple-choice quizzes.
 
 ## Study
 
-[Open the flashcards](https://i-am-jillian.github.io/EmbeddedSystemsLab/).
+[Open the study site](https://i-am-jillian.github.io/EmbeddedSystemsLab/).
 
-Pick Q1–Q5, then click the card to flip it. Use Previous/Next or the arrow keys to move. Reveal the answer to mark it **Study again** or **Know it**. Star cards for a separate review pass. The **All terms** view supports search and can open any term directly as a flashcard. The subtopic selector narrows either view.
+Pick **Q1–Q5** and click the card to flip it. Use Previous/Next or the arrow keys to move. Reveal the answer to mark it **Study again** or **Know it**. Star cards for a separate review pass. **All terms** supports search, and the subtopic selector narrows either view.
 
-| Question | Topic | Cards |
-|---|---|---:|
-| Q1 | Whole-course short questions | 68 |
-| Q2 | Time-triggered architecture and static scheduling | 44 |
-| Q3 | On-chip communication protocols | 34 |
-| Q4 | FreeRTOS queues, inter-task communication and memory | 89 |
-| Q5 | CPU scheduling algorithms | 57 |
+Choose **Formulas** in the sidebar for equations, procedures and worked calculations. The page is organized by exam question. The flashcards explain the concepts in words.
 
-Card marks, stars, and the last card in each full deck are saved in this browser. Compatible ratings from the former site are carried forward when no new flashcard progress exists. The old study records stay in their original storage key.
+At the end of each flashcard deck, select **Take Q1 quiz** through **Take Q5 quiz**. The same link appears at the bottom of the full **All terms** list. Each quiz covers the section's subtopics. Answers are scored after submission, with explanations for missed questions and an expandable full answer review. Quiz attempts stay in the open tab.
+
+| Question | Topic | Concept cards | Formula entries | Quiz questions |
+|---|---|---:|---:|---:|
+| Q1 | Whole-course short questions | 84 | 8 | 17 |
+| Q2 | Time-triggered architecture and static scheduling | 36 | 8 | 15 |
+| Q3 | On-chip communication protocols | 44 | 4 | 15 |
+| Q4 | FreeRTOS queues, inter-task communication and memory | 88 | 5 | 15 |
+| Q5 | CPU scheduling algorithms | 47 | 8 | 17 |
+
+Stars, ratings, and the last card in each full deck are saved in this browser. Compatible ratings from the former site carry forward when no new flashcard progress exists. Older study records stay in their original storage key.
 
 ## Run locally
 
@@ -40,4 +44,4 @@ node tools/test-cards.mjs
 node tools/test-browser.cjs
 ```
 
-The first command checks card counts, IDs, references, and progress compatibility. The second uses Playwright and Chrome or Chromium to check the site interactions and narrow layout. It accepts `CSE321_URL`, `CSE321_PLAYWRIGHT`, and `CSE321_CHROME` for a custom URL or existing tool installation. Run the local HTTP server first when verifying the local site.
+The first command checks card and quiz counts, topic coverage, formula separation, grading, and progress compatibility. The second uses Playwright and Chrome or Chromium to check the site interactions, formula route, all five complete quizzes, and narrow layout. It accepts `CSE321_URL`, `CSE321_PLAYWRIGHT`, and `CSE321_CHROME` for a custom URL or existing tool installation. Run the local HTTP server first when verifying the local site.
