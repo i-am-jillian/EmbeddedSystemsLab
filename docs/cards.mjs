@@ -160,7 +160,7 @@ When to use a logic analyzer~Check UART baud and frame bits, I²C START/STOP and
     text:`# Queues
 Inter-task communication (ITC)~Ways for tasks to send data or signal events, such as queues, notifications and semaphores.~L27–28
 FreeRTOS queue~A fixed-capacity buffer that transfers items between tasks. Normal send-to-back and receive operations make it FIFO.~L27~queue
-xQueueCreate(length, itemSize)~Creates space for length items, each itemSize bytes. Check the returned handle before use.~L27
+xQueueCreate(length, itemSize)~Creates space for length items, each itemSize bytes. It returns a QueueHandle_t, or NULL if creation fails.~L27
 What does a queue copy?~It copies the bytes of the configured item. A queued pointer copies the address only. The pointed-to object needs a separate lifetime and ownership rule.~L27
 Queue by value vs. by pointer~By value gives the consumer its own copy. By pointer avoids a large copy, but both tasks must know who owns the object and when it may be reused.~L27
 Producer and consumer~A producer sends samples or requests. A consumer receives and processes them. Buffer space absorbs short bursts.~L27
@@ -170,34 +170,69 @@ Queue sizing example~Eight items of 12 bytes reserve 96 bytes for payload storag
 xQueueReceive vs. xQueuePeek~Receive copies and removes the next item. Peek copies it without removing it.~L27
 Single-slot overwrite mailbox~Use xQueueOverwrite on a queue of length one when the newest value matters more than older unconsumed values.~L27
 Queue from an ISR~Use xQueueSendFromISR or another appropriate FromISR form. An ISR cannot block. Request the port's ISR-exit yield if a higher-priority task woke.~L27–28
-# Notifications and synchronization
+Message vs. payload~A message is one item sent through the queue. Its payload is the data it carries, such as a sensor reading.~L27
+QueueHandle_t~The handle identifies a particular queue. Pass the handle returned by xQueueCreate to the APIs that use that queue.~L27
+Queue length vs. item size~Length is how many items fit. Item size is the number of bytes copied for each item.~L27
+FIFO, front and back~Normal send adds to the back and receive takes from the front. Sending to the front puts that item ahead of older ones.~L27
+Empty receive vs. full send~An empty queue has nothing to receive. A full queue has no space to send. Either call can block if its wait time allows.~L27
+Blocked → Ready → Running~A Blocked task uses no CPU while it waits. When data, space or timeout ends the wait, it becomes Ready. It runs only after the scheduler picks it.~L9, L27
+pdMS_TO_TICKS()~Converts a duration in milliseconds to a FreeRTOS tick count. Each tick's duration depends on the configuration, and very short waits can round down.~L27–28
+portMAX_DELAY~Pass it for the longest wait. For queue calls it can mean wait indefinitely when INCLUDE_vTaskSuspend is enabled.~L27, Q4 checklist
+xQueueSend~Copies one item into the back of a queue. It can wait for space for up to the requested number of ticks.~L27
+xQueueReceive~Copies the front item out and removes it. It can wait for an item if the queue is empty.~L27
+xQueueSendToFront~Adds a copy of the item at the front. The next receive takes it before the older queued items.~L27
+xQueuePeek~Copies the front item out without removing it. The next receive can still get that same item.~L27
+xQueueOverwrite~Replaces the value in a length-one queue, useful for a latest-reading mailbox.~L27
+xQueueReset~Empties the existing queue and discards pending items. Its handle and configured capacity remain.~L27, Q4 checklist
+uxQueueMessagesWaiting~Returns how many items are in the queue at the time you ask. With other tasks running, that count can change.~L27
+uxQueueSpacesAvailable~Returns how many slots are free in the queue at the time you ask.~L27
+pdPASS for queue calls~For send or receive, pdPASS means the operation succeeded. A full send or empty receive that times out does not return pdPASS.~L27
+# ITC and synchronization
 Direct-to-task notification~Send an event or a small value directly to a known task. The receiver can block until notified, with no separate queue object.~L28~notify
-Notification storage~The receiving task has notification state and a 32-bit value per configured notification slot. One slot does not hold a FIFO of separate messages.~L28
+Notification storage~The receiving task's Task Control Block (TCB) stores notification state and a 32-bit value per slot. One slot does not hold a FIFO of separate messages.~L28
 Notification as a count~A give can increment a count. The receiver can take one count at a time or clear the accumulated count, depending on the API arguments.~L28
 Notification as bit flags~The sender can set bits to indicate different conditions. Two events that set the same pending bit may be represented as just one set bit.~L28
 Queue vs. notification~Use a queue for distinct payloads and order. Use a notification to wake a known task or provide a small count or flags.~L27–28
 Overwrite vs. no-overwrite notification~Overwrite can replace a pending value. No-overwrite refuses if one is pending. Neither stores a series of independent values like a FIFO.~L28
-ulTaskNotifyTake vs. xTaskNotifyWait~Take is suited to give/count signaling. Wait is suited to receiving notification values or flags and can clear chosen bits.~L28
+ulTaskNotifyTake vs. xTaskNotifyWait~Take is for count-style signaling. With pdTRUE it clears the count to zero, and with pdFALSE it decrements by one. Wait is for general notification values or flags.~L28
 Deferred interrupt handling~The ISR acknowledges and signals. A normal task handles long work after the scheduler dispatches it.~L15, L28
-Binary vs. counting semaphore~A binary semaphore records an available signal or token. A counting semaphore can retain multiple units up to its limit.~L13–14, L28
+Binary vs. counting semaphore~A binary semaphore contains 0 or 1 token and has no owner. Giving makes a token available and taking consumes it. A counting semaphore can hold multiple tokens up to its limit.~L13–14, L28
 Mutex ownership~A task takes the mutex while using a shared resource and releases it when done. A task mutex is not the ISR signaling mechanism.~L13–14
 Priority inversion~A high-priority task waits for a lock held by a low-priority task. A medium-priority task can preempt the owner and delay the release.~L14~inherit
 Priority inheritance~The mutex owner can temporarily run at the waiting higher priority so it can finish and release the lock sooner.~L14
 Atomicity vs. volatile~Atomic means other work cannot observe or interrupt the operation partway in the relevant way. Volatile only changes compiler treatment of accesses.~L12–13, L26
-# MCU memory and allocation
+Synchronization vs. mutual exclusion~Synchronization coordinates when work proceeds. Mutual exclusion limits access to a shared resource to one task at a time.~L13–14
+Shared resource~A variable, buffer or peripheral used by more than one execution context. Simultaneous access may need coordination.~L13
+Race condition~A result depends on the order of overlapping operations. Two tasks can both read 10 and write 11, losing one increment.~L12–13
+Read–modify–write~Read the old value, calculate the new one, then store it. counter++ may do all three separately, allowing a task or ISR to interrupt between them.~L12–13
+Critical section macros~Pair taskENTER_CRITICAL() and taskEXIT_CRITICAL(). On the course Cortex-M port they mask interrupts up to a configured priority boundary. Keep the section short.~L12–14
+Suspending the scheduler~vTaskSuspendAll() prevents task switches until xTaskResumeAll(). Interrupts can still run, so this does not protect against an ISR touching the data.~L13, Q4 checklist
+Reentrant function~Safe to call again before an earlier call finishes, for example if an ISR interrupts a task that was already in the function.~L13
+Counting semaphore example~Use a count of three to represent three interchangeable buffers. Taking reserves one available buffer and giving returns one.~L14
+xSemaphoreGive vs. xSemaphoreTake~Give makes a token available. Take consumes a token or waits if none are available. With a mutex, the owner gives it back.~L13–14
+xTaskNotify~Notifies a particular task. Its action can signal only, increment, set bits, overwrite the pending value, or refuse to overwrite it.~L28
+xTaskNotifyGive~Sends a count-style notification by incrementing the target task's notification value.~L28
+ulTaskNotifyTake~Waits for a nonzero notification count. pdTRUE clears the count to zero; pdFALSE subtracts one. The return value is the count before it was changed.~L28
+xTaskNotifyWait~Waits for a pending notification and can copy out its value. Its masks can clear selected bits on entry or exit.~L28
+Event group~Shared event bits let tasks wait for conditions. A task can wait for any selected bit or for all selected bits together.~L28
+xQueueSendFromISR~The ISR-safe send-to-back call. It copies an item if there is room and returns without blocking if the queue is full.~L27–28
+xTaskNotifyFromISR~The ISR-safe notification call. Use it to wake or signal the specific task that will do the deferred work.~L28
+portYIELD_FROM_ISR~If the ISR made a higher-priority task Ready, this port macro can request a context switch when the ISR exits.~L15, L28
+Gatekeeper task~Only this task talks to a shared peripheral. Other tasks queue requests, so operations stay in order and do not interrupt one another mid-transaction.~L22–23, L27
+# Memory management
 .text and .rodata~.text contains code and .rodata contains read-only data. On the course MCU they normally live in code Flash.~L24, L34
 .data vs. .bss~.data holds initialized writable globals or statics copied into RAM at startup. .bss holds writable globals or statics initialized to zero.~L24~memory
 Stack vs. heap~A stack holds active function frames and saved context. A heap holds blocks requested at runtime that last until freed, if the allocator supports it.~L24–25
-Per-task stack~Each FreeRTOS task has its own stack, separate from the TCB. Local arrays, nested calls and saved context all consume its space.~L24–25
-Stack units~xTaskCreate stack depth counts StackType_t entries. On a port with four-byte entries, depth 192 reserves 768 bytes for stack.~L9, L25
+Per-task stack~Each FreeRTOS task has its own stack. With dynamic task creation its stack storage can come from the FreeRTOS heap. Local arrays, nested calls and saved context use that space.~L24–25
+Stack units~In the Uno R4 examples, xTaskCreate stack depth is in words, not bytes. With four-byte words, depth 192 reserves 768 bytes for stack.~L9, L25
 Static vs. dynamic RTOS allocation~Static creation uses storage supplied by the application. Dynamic creation requests storage from the configured FreeRTOS allocator.~L24–25
 pvPortMalloc and vPortFree~The FreeRTOS allocation and release functions. Whether a block can be freed depends on the configured heap scheme.~L24–25
 External fragmentation~Free memory is scattered into small holes. A request can fail even when the summed free bytes exceed the request.~L24–25
 Coalescing~The allocator combines adjacent free blocks so they can serve a larger later request. It cannot combine holes separated by a live block.~L24–25
 heap_1~Allocates but does not free. It suits objects created once and kept for the lifetime of the program.~L24–25
-heap_2~Allocates and frees but does not merge adjacent free blocks, so varied block sizes can fragment the heap.~L24–25
+heap_2~Allocates with best fit and can free blocks. Adjacent free blocks stay separate, so the heap can fragment.~L24–25
 heap_3~Wraps the C library allocator. Timing and fragmentation depend on that underlying allocator.~L24–25
-heap_4~Allocates and frees in one heap and merges adjacent free blocks.~L24–25~heap
+heap_4~Allocates with first fit and merges adjacent free blocks when they are freed.~L24–25~heap
 heap_5~Extends the coalescing approach to multiple configured, noncontiguous memory regions.~L24–25
 Allocation failure~Check the returned pointer or handle before use. Possible causes include an exhausted heap and a largest free block smaller than the request.~L24–26
 Stack high-water mark~The smallest amount of unused stack observed so far, usually in stack units. A low value means little tested margin.~L25~stack
@@ -206,6 +241,14 @@ Why a stack check can miss an overflow~A check runs only at certain times. Some 
 MPU vs. bounds check~An MPU blocks disallowed memory-region accesses. A software bounds check stops an index from reaching the wrong element within an otherwise legal region.~L26~mpu
 MemManage, BusFault and HardFault~MemManage can report an MPU violation. BusFault can report a failed bus access. A fault can escalate to HardFault if it cannot be handled normally.~L26
 Alignment and padding~Some data types work best or require addresses aligned to a boundary. A compiler can insert struct padding, so use sizeof for queue item sizes.~L24, L27
+Stack frame and stack pointer~A stack frame can hold locals, return information and saved registers. The stack pointer tracks the stack position so a task can resume later.~L10–11, L25
+configTOTAL_HEAP_SIZE~Sets the size of the FreeRTOS heap pool for schemes that use it, such as heap_4. Other allocators can get their memory from different sources.~L24–25
+First fit vs. best fit~First fit takes the first free block large enough. Best fit takes the smallest free block large enough.~L24–25
+Contiguous free block~One uninterrupted region of free memory. Three separated 10-byte holes have 30 bytes total, but cannot satisfy one 20-byte request.~L24–25
+vApplicationMallocFailedHook~If enabled, FreeRTOS calls this hook when pvPortMalloc fails. It gives the app a place to log or respond to allocation failure.~L25
+Stack overflow vs. buffer overflow~Stack overflow exceeds the task's stack space. Buffer overflow writes outside a specific buffer. Either can corrupt nearby data.~L25–26
+uxTaskGetStackHighWaterMark()~Returns the smallest unused stack margin observed, in stack words. On the Uno R4 example, 8 words correspond to about 32 bytes.~L25–26
+vApplicationStackOverflowHook~The callback FreeRTOS invokes when an enabled stack-overflow check detects a problem. Use it to identify the task and diagnose the failure.~L25–26
 `
   },
   {

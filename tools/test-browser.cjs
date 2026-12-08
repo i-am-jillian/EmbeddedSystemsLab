@@ -25,6 +25,13 @@ const control=(p,name)=>p.getByRole('button',{name,exact:true});
     await visible(page.getByRole('heading',{name:'On-chip communication protocols'}));
     await topic(page,/FreeRTOS/).click();
     await visible(page.getByRole('heading',{name:'FreeRTOS queues, ITC & memory'}));
+    await visible(page.getByText('1 / 89',{exact:true}));
+    await control(page,'All terms').click();
+    for (const [group,term] of [['Queues','xQueueReset'],['ITC and synchronization','portYIELD_FROM_ISR'],['Memory management','vApplicationStackOverflowHook']]) {
+      await page.getByLabel('Subtopic').selectOption(group);
+      await page.getByLabel('Search terms').fill(term);
+      await visible(page.getByRole('heading',{name:term,exact:true}));
+    }
     await topic(page,/CPU scheduling/).click();
     await visible(page.getByRole('heading',{name:'CPU scheduling algorithms'}));
     await visible(page.getByText('1 / 46',{exact:true}));

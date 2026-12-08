@@ -45,11 +45,11 @@ Message passing, notifications, synchronization, and memory behavior.
 
 | Subtopic | Cards | Representative terms |
 |---|---:|---|
-| Queues | 12 | Inter-task communication (ITC), FreeRTOS queue, xQueueCreate(length, itemSize), What does a queue copy? |
-| Notifications and synchronization | 13 | Direct-to-task notification, Notification storage, Notification as a count, Notification as bit flags |
-| MCU memory and allocation | 21 | .text and .rodata, .data vs. .bss, Stack vs. heap, Per-task stack |
+| Queues | 29 | Inter-task communication (ITC), FreeRTOS queue, xQueueCreate(length, itemSize), What does a queue copy? |
+| ITC and synchronization | 31 | Direct-to-task notification, Notification storage, Notification as a count, Notification as bit flags |
+| Memory management | 29 | .text and .rodata, .data vs. .bss, Stack vs. heap, Per-task stack |
 
-Lectures 24–28, with task and synchronization prerequisites from Lectures 9, 12–15. Includes queue copy semantics, notifications, heap schemes and stack checks.
+Lectures 24–28, with task and synchronization prerequisites from Lectures 9, 12–15. Includes Jill’s complete Q4 checklist, with queue APIs and timeouts, notification modes, synchronization and ISR calls, heap schemes, and stack and memory fault checks.
 
 ## Q5 · CPU scheduling algorithms
 
