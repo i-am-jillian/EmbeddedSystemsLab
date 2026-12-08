@@ -1,0 +1,280 @@
+const decks = [
+  {
+    id:'whole', short:'Whole course', title:'Whole-course review',
+    description:'The key terms and quick calculations for the short-answer question.',
+    text:`# Embedded systems and hardware
+Embedded system~A computer built into a larger device to do a specific job. A washing machine controller is an example.~L2
+Real-time system~The result has to be correct and arrive by the time it is needed.~L2
+Hard deadline~Missing the deadline is unacceptable because it can cause a system failure or unsafe behavior.~L2
+Firm deadline~A late result has no value. The system can tolerate occasional misses and discards the late result.~L2
+Soft deadline~A late result is still useful, but quality drops. A delayed video frame can make playback less smooth.~L2
+Determinism~The timing is predictable enough to bound how long a response can take.~L2~determinism
+Synchronous vs. asynchronous events~A periodic timer release is predictable in time. A button press can arrive at any time.~L2
+CPU, MCU and board~The CPU executes instructions. An MCU adds memory and peripherals on the same chip. The board adds connectors, power and other support parts.~L3~mcu
+Uno R3 vs. Uno R4~R3 uses an 8-bit ATmega328P at 16 MHz. R4 uses a 32-bit RA4M1 Cortex-M4 at 48 MHz. Their pin mappings and peripheral registers differ.~L3–4
+Flash vs. SRAM~Flash retains code or saved settings without power. SRAM holds working data while the MCU is powered.~L3–4, L24
+Harvard vs. unified address map~The AVR in the Uno R3 separates program and data memory. The Uno R4 offers a unified address map for code, data and peripherals.~L4, L24
+Memory-mapped I/O (MMIO)~A CPU load or store at a special address reads or writes a hardware register.~L4, L6~address
+Address-space size~An n-bit address can name 2ⁿ locations. A byte-addressed 16-bit space names 65,536 bytes.~L4
+SP, LR and PC on Cortex-M~SP tracks the top of the stack. LR commonly holds the return address. PC tracks instruction flow.~L4
+Reset vector~On Cortex-M reset, the first vector-table word gives the initial main stack pointer. The next gives the reset handler entry.~L4~vector
+# Embedded C and I/O
+GPIO~A pin the MCU can configure to read a digital input or drive a digital output.~L5, L14
+DDRx, PORTx and PINx~On AVR, DDRx selects input or output. PORTx sets the output latch or controls the pull-up in input mode. PINx reads the pin level.~L5~gpio
+Uno R3 D13~D13 maps to PB5. Set DDRB bit 5 for output, then set or clear PORTB bit 5 for the output level.~L5
+Set a bit~Use reg |= (1u << n). OR sets bit n and preserves the other bits.~L5–6
+Clear a bit~Use reg &= ~(1u << n). AND with the inverted mask clears bit n and preserves the other bits.~L6
+Toggle a bit~Use reg ^= (1u << n). XOR flips bit n and preserves the other bits.~L6
+Read a bit as 0 or 1~Use (reg >> n) & 1u. The shift moves the desired bit to position zero.~L6
+Bit-mask example~Set bit 2 in 0x30, then clear bit 4. OR gives 0x34, and AND with the inverted mask gives 0x24.~L5–6
+volatile~Tells the compiler that a value can change outside normal code flow, as with a peripheral register. It does not make an increment atomic.~L6, L12~volatile
+Peripheral struct~A C struct can give names to registers at fixed offsets. Check field types, alignment and padding against the actual register layout.~L6
+Compile, link and load~Compile makes object files. Link resolves references and places code and data. Load transfers the firmware image to the MCU.~L7~build
+Linker script~Tells the linker which memory regions exist and where to put sections such as code, globals and constants.~L7
+Make vs. CMake~Make runs build rules. CMake can generate build rules for Make or another backend.~L7
+Pin multiplexing~Selects whether a physical pin is GPIO or carries a peripheral signal such as SPI clock.~L14~pins
+Pull-up and active-low button~A pull-up keeps an input high when the open button leaves it disconnected. Pressing a switch wired to ground reads low.~L14
+Switch bounce~One mechanical press can produce several fast electrical edges. Wait for a stable state before counting another press.~L14–15~debounce
+Polling vs. interrupts~Polling checks for an event repeatedly. An interrupt lets hardware request CPU attention when an event occurs.~L15
+NVIC and vector table~The NVIC prioritizes Cortex-M interrupts. The vector table gives the address of each handler.~L15~nvic
+ISR best practice~Acknowledge the event and do the minimum required work. Use an ISR-safe API to wake a task for longer work.~L15~isr
+# RTOS and timing
+Super-loop~One loop handles work in sequence. If one operation busy-waits, later operations wait too.~L8~superloop
+Concurrency on one core~Several tasks make progress over time because the scheduler switches among them. Only one executes at a time.~L8–9
+Ready vs. Running~A Ready task is eligible to use the CPU. A Running task currently has it.~L9–10
+Blocked vs. Suspended~A Blocked task waits for an event or timeout. A Suspended task stays out of scheduling until explicitly resumed.~L9–10~states
+Task creation~xTaskCreate specifies the task function, name, stack depth, argument, priority and optional handle. Stack depth uses port-defined stack units.~L9~create
+TCB and saved stack pointer~The TCB holds task metadata such as priority and saved stack pointer. A task's saved CPU frame usually lives on its stack.~L10–11~context
+Context switch~Save the outgoing task's CPU state, choose a Ready task, and restore that task's saved state so it can resume.~L10–11
+State machine~A system with named states, an initial state and rules for changing state when events happen.~L11–12~fsm
+Moore vs. Mealy outputs~Moore output depends on the current state. Mealy output can depend on the current state and an input.~L11
+Race condition~A result depends on how work interleaves. Two tasks reading 10 and independently writing back 11 lose one increment.~L12–13~race
+Critical section~A short stretch of code that must be protected while it touches shared state. Protect the full read–modify–write.~L12–13
+Mutex vs. semaphore~A mutex locks a resource for an owner. A semaphore can signal an event or count available units.~L13–14~mutex
+System clock and SysTick~The system clock drives the core. SysTick is a Cortex-M timer often used to generate periodic kernel tick interrupts.~L17
+RTC vs. watchdog~An RTC tracks clock/calendar time. A watchdog can reset a stalled system when it stops showing healthy progress.~L17, L20
+Clock drift~A clock slowly gains or loses time because its actual frequency differs from the reference.~L17
+Prescaler~Divides a timer's source clock. A 16 MHz source divided by 64 gives 250,000 timer counts per second.~L17–18
+Frequency and period~Frequency is cycles per second. f = 1/T when T is in seconds. A 2 ms period is 500 Hz.~L17–18
+PWM duty cycle~The fraction of a period that the signal stays high. A 1 ms high time in a 4 ms period is 25%.~L17–18~pwm
+Latency vs. jitter~Latency is delay from event to response. Jitter is how that timing varies from one occurrence to the next.~L20~jitter
+Watchdog refresh~Refresh only after the required work made progress. A periodic ISR may still run while the main work is stuck.~L20~wdt
+Software timer daemon~FreeRTOS software-timer callbacks run in one service task. Keep callbacks short so one callback does not delay the others.~L29~softtimer
+One-shot vs. auto-reload timer~A one-shot timer fires once per start. An auto-reload timer repeats until stopped.~L29
+# Power, boot and integration
+Power and energy~Electrical power P = V × I. Energy E = P × t for steady power. Use amperes and seconds for watts and joules.~L30
+Average power~Multiply each mode's power by its fraction of time, then add. At 20% active, 10 mW active and 1 mW asleep gives 2.8 mW.~L30~power
+Loop execution time~Time = instruction count × average cycles per instruction ÷ clock frequency. 10,000 × 3 ÷ 10 MHz gives 3 ms.~L17, final review
+Tickless idle~The kernel can suppress ticks during long idle intervals and wake for the next needed event.~L30~tickless
+Code Flash vs. data Flash~Code Flash holds executable firmware. Data Flash stores persistent application data such as calibration values.~L34
+Flash erase and program~Programming changes 1 bits to 0. To change a 0 back to 1, erase the containing block and reprogram the data you need to keep.~L34~flash
+Uno R4 memory map~These are the course map's bases: code Flash 0x00000000, application 0x00004000, SRAM 0x20000000, peripherals 0x40000000 and data Flash 0x40100000.~L34
+Software bootloader~A small startup/update program that selects or validates an app image and hands off to its reset handler.~L34~boot
+Vendor ROM boot mode~A hardware-selected programming path for interacting with the chip's factory-provided boot code.~L34
+DMA~Direct memory access moves a configured block between memory and a peripheral without the CPU moving every item.~L35~dma
+Ping-pong buffers~DMA fills one buffer while a task processes the other. Swap ownership after completion.~L35~dmabuffers
+Driver vs. HAL~A driver knows the specific hardware registers. A hardware abstraction layer gives app code a consistent interface to work across boards.~L36~hal
+`
+  },
+  {
+    id:'tta', short:'TTA & static scheduling', title:'Time-triggered architecture & static scheduling',
+    description:'Major and minor cycles, frame checks, and filling a dispatch table.',
+    text:`# Timing and the dispatch table
+Time-triggered architecture (TTA)~Work starts at predetermined times driven by a hardware clock. This makes the timing repeatable.~L18–19
+Event-triggered execution~Work is released by events such as incoming data or a button press. Its release time can vary.~L18–19
+Static cyclic executive~A task dispatcher follows a table calculated before runtime, then repeats the table each major cycle.~L19~static
+Offline dispatch table~A list that says which jobs run in each frame. The runtime mostly advances the table and runs that frame's jobs.~L19, TTA handout~dispatch
+System tick vs. frame~A tick is a periodic timer event. A frame is a dispatch slot whose start aligns with the timer. A frame may span more than one base tick.~L18–19, TTA handout
+Major cycle (hyperperiod)~The interval after which all periodic release patterns repeat. M = LCM of all task periods.~L19, TTA handout~major
+Worked hyperperiod~Periods 4, 6 and 8 ms give LCM = 24 ms. The separate release patterns align again at t = 24 ms.~TTA handout
+Minor cycle (frame)~One fixed-length slot of m time units in the major cycle, where the scheduler places jobs.~L19, TTA handout~minor
+Number of frames~Divide major cycle by frame size. A 24 ms cycle with 4 ms frames has six frames.~TTA handout
+Period, WCET and deadline~T is time between releases. C is worst-case execution time. D is the maximum allowed time from release to finish.~TTA handout, L32–33
+# Frame constraints
+Frame alignment~In the aligned model taught in class, m divides the major cycle and each period. Test divisibility, not just m ≤ GCD(T₁, T₂, …).~TTA handout
+Largest aligned candidate~For periods 8 and 12 ms, GCD = 4, so integer candidates that divide both are 1, 2 and 4 ms. Check execution and deadlines next.~TTA handout
+Execution-fit test~A nonpreemptive frame must fit the longest job: max(Cᵢ) ≤ m. A 3 ms job cannot fit in a 2 ms slot.~TTA handout
+Deadline-alignment test~For each task, check 2m − gcd(m, Tᵢ) ≤ Dᵢ. This bounds the time through a complete eligible frame after a release.~TTA handout
+Deadline check in the aligned case~If m divides Tᵢ, gcd(m,Tᵢ) = m and the bound reduces to m ≤ Dᵢ.~TTA handout
+Worked frame-size check~For T=8 and 12 ms, C=2 and 3 ms, and D=8 and 5 ms, m=4 passes. It divides both periods, fits both jobs individually, and 4 ≤ both deadlines.~TTA handout
+When no unsplit frame fits~If the longest job is 4 ms and every aligned candidate is at most 3 ms, this frame model has no valid size. Change the design or analyze a model that permits splitting.~TTA handout
+Frame capacity~Add all the WCETs assigned to that frame. Each job can fit individually while their combined work still exceeds the frame.~TTA handout~budget
+Idle margin~Frame length minus the sum of the assigned execution times. In a 2 ms frame, 1.5 ms of work leaves 0.5 ms idle.~TTA handout
+Frame overrun~The scheduled jobs take longer than their frame budget. They can delay the next frame unless the design detects or handles the overrun.~L19–20, TTA handout
+Legal frame placement~The job must already be released when its frame starts, finish by its absolute deadline, and fit with the other jobs placed there.~TTA handout
+Worked dispatch table~A releases every 4 ms and B every 6 ms. Both start at 0 and take 1 ms. In 2 ms release frames across 12 ms: A+B, idle, A, B, A, idle.~TTA handout
+# Timer implementation
+Hardware timer compare~When a counter reaches the configured compare value, hardware can raise an interrupt that marks the next frame.~L17–19
+Timer prescaler and compare TOP~Tick rate = source frequency ÷ prescaler. If the counter runs from 0 through TOP, use TOP = ticks per interval − 1.~L18–19~timercount
+Worked timer compare~At 16 MHz with prescaler 64, the timer counts at 250 kHz. One millisecond is 250 counts, so TOP = 249.~L18–19
+Flag vs. tick counter~A Boolean flag can merge two timer ticks into one if neither is processed in time. A counter helps detect that the dispatcher fell behind.~L19, TTA handout
+Why keep the timer ISR short?~Long ISR work delays other interrupts and can make dispatch timing vary. Record the tick and do scheduled work outside the ISR.~L19–20
+Scheduling jitter and measurement~Jitter is variation in timing. Toggle a marker pin at the event of interest and use a scope or logic analyzer to compare many edges.~L20
+`
+  },
+  {
+    id:'protocols', short:'Communication', title:'On-chip communication protocols',
+    description:'UART, I²C and SPI, from wires to frames and timing.',
+    text:`# UART
+UART~A hardware peripheral that sends serial bits without a shared clock. Both sides agree on baud rate and frame format.~L21
+UART wiring~Connect A's TX to B's RX and B's TX to A's RX for both directions. The devices need a shared voltage reference and compatible logic levels.~L21
+Asynchronous vs. synchronous serial~An asynchronous link uses matching local timing and start detection. A synchronous bus sends a clock along with data.~L21–23
+UART idle and start bit~A typical logic-level UART line idles high. The start bit drives it low so the receiver can align its sampling.~L21
+8N1 frame~One start bit, eight data bits, no parity and one stop bit. That's ten bit times per byte, usually with the data sent least-significant bit first.~L21~uart
+Baud, bit time and throughput~For binary UART, baud is bits per second. Bit time is 1/baud. Effective 8N1 bytes per second is baud divided by 10 if frames are back to back.~L21
+Worked UART timing~At 9600 baud each bit takes about 104 μs. Ten bits take about 1.04 ms, or about 960 data bytes per second.~L21
+UART sampling~After the start edge, the receiver uses its local clock to sample near the middle of each bit.~L21
+Parity and framing error~Parity can detect some flipped bits. A UART framing error occurs when the receiver samples the expected stop bit and sees the wrong level.~L21
+UART TX ring buffer~Writing adds bytes to a finite software buffer. The transmitter drains them at wire speed. The write can block if the buffer is full.~L21–22~buffer
+UART gatekeeper task~One task owns the serial interface. Other tasks queue messages so prints do not interleave and timing-sensitive tasks can avoid blocking writes.~L21–22
+# I²C
+I²C signals~SDA carries data and SCL carries the clock on a shared two-wire bus. Multiple targets can listen at different addresses.~L22
+Open-drain and pull-ups~Devices can pull a line low or release it. A pull-up brings it high when every device releases it.~L22
+I²C address and direction~A common address byte has 7 address bits plus one read/write bit. 0 is write and 1 is read.~L22
+I²C START and STOP~SDA falling while SCL is high is START. SDA rising while SCL is high is STOP.~L22~i2c
+When I²C data is valid~Normal data is stable while SCL is high and changes while SCL is low. START and STOP are exceptions.~L22
+ACK vs. NACK~On the ninth clock, the receiver pulls SDA low for ACK. Leaving it high means NACK.~L22
+I²C write order~START → address plus write bit → ACK → data byte → ACK → STOP. Repeat the data and ACK for more bytes.~L22
+Repeated START~A controller starts another address phase without releasing the bus with STOP. A common use is selecting a target register before reading it.~L22
+I²C read ending~The controller typically NACKs the last received byte, then releases the transaction with STOP.~L22
+Clock stretching~A target can keep SCL low to ask the controller to wait. A real system needs a bounded policy for a line that stays low.~L22
+I²C arbitration~A controller sending high releases SDA. If it reads low instead, another controller has won that bit, so it backs off.~L22
+I²C task locking~Protect the whole transaction, including any repeated START sequence. A lock around one byte can leave the shared bus open to interference.~L22–23
+# SPI and comparison
+SPI signals~SCK is the clock, COPI/MOSI sends data to a peripheral, CIPO/MISO returns data, and chip select chooses the peripheral.~L23~spi
+SPI full duplex~Each clock can shift one bit in each direction simultaneously. Reading often requires sending dummy bits to generate clocks.~L23
+SPI chip select~Usually an active-low line. Assert it for the intended target, keep it asserted for that transaction, then deassert it.~L23
+CPOL~Clock polarity. CPOL=0 idles SCK low. CPOL=1 idles it high.~L23
+CPHA~Clock phase. CPHA=0 samples on the leading edge; CPHA=1 samples on the trailing edge of each clock pulse.~L23
+SPI modes~Mode 0 is CPOL=0, CPHA=0. Mode 1 is 0,1. Mode 2 is 1,0. Mode 3 is 1,1.~L23
+Mode 0 vs. mode 3 sampling~Mode 0 leads with a rising edge and samples there. Mode 3 leads with a falling edge and samples on the trailing rising edge.~L23
+SPI multi-device transaction~Set the target's mode and clock, assert its select, transfer the full message and release select. Protect that sequence from other tasks.~L23
+SPI address and acknowledgment~Basic SPI uses chip select instead of bus addressing and has no universal ACK bit. Device commands and responses depend on the peripheral.~L23
+Which serial protocol should I pick?~UART fits a simple point-to-point link. I²C fits several addressed devices on two lines. SPI fits fast, short links with a clock and chip selects.~L21–23~serialchoice
+When to use a logic analyzer~Check UART baud and frame bits, I²C START/STOP and ACK, or SPI clock phase and chip select. Compare the trace against the chosen format.~L21–23
+`
+  },
+  {
+    id:'freertos', short:'FreeRTOS', title:'FreeRTOS queues, ITC & memory',
+    description:'Message passing, notifications, synchronization, and memory behavior.',
+    text:`# Queues
+Inter-task communication (ITC)~Ways for tasks to send data or signal events, such as queues, notifications and semaphores.~L27–28
+FreeRTOS queue~A fixed-capacity buffer that transfers items between tasks. Normal send-to-back and receive operations make it FIFO.~L27~queue
+xQueueCreate(length, itemSize)~Creates space for length items, each itemSize bytes. Check the returned handle before use.~L27
+What does a queue copy?~It copies the bytes of the configured item. A queued pointer copies the address only. The pointed-to object needs a separate lifetime and ownership rule.~L27
+Queue by value vs. by pointer~By value gives the consumer its own copy. By pointer avoids a large copy, but both tasks must know who owns the object and when it may be reused.~L27
+Producer and consumer~A producer sends samples or requests. A consumer receives and processes them. Buffer space absorbs short bursts.~L27
+Queue timeout~A task may block waiting for space to send or for data to receive. A zero timeout returns immediately. Check whether the operation succeeded.~L27~timeout
+Full queue under sustained load~If a producer sends faster than the consumer can drain indefinitely, a finite queue eventually fills. Increase processing capacity or define a drop or backpressure policy.~L27
+Queue sizing example~Eight items of 12 bytes reserve 96 bytes for payload storage, plus queue bookkeeping overhead.~L27
+xQueueReceive vs. xQueuePeek~Receive copies and removes the next item. Peek copies it without removing it.~L27
+Single-slot overwrite mailbox~Use xQueueOverwrite on a queue of length one when the newest value matters more than older unconsumed values.~L27
+Queue from an ISR~Use xQueueSendFromISR or another appropriate FromISR form. An ISR cannot block. Request the port's ISR-exit yield if a higher-priority task woke.~L27–28
+# Notifications and synchronization
+Direct-to-task notification~Send an event or a small value directly to a known task. The receiver can block until notified, with no separate queue object.~L28~notify
+Notification storage~The receiving task has notification state and a 32-bit value per configured notification slot. One slot does not hold a FIFO of separate messages.~L28
+Notification as a count~A give can increment a count. The receiver can take one count at a time or clear the accumulated count, depending on the API arguments.~L28
+Notification as bit flags~The sender can set bits to indicate different conditions. Two events that set the same pending bit may be represented as just one set bit.~L28
+Queue vs. notification~Use a queue for distinct payloads and order. Use a notification to wake a known task or provide a small count or flags.~L27–28
+Overwrite vs. no-overwrite notification~Overwrite can replace a pending value. No-overwrite refuses if one is pending. Neither stores a series of independent values like a FIFO.~L28
+ulTaskNotifyTake vs. xTaskNotifyWait~Take is suited to give/count signaling. Wait is suited to receiving notification values or flags and can clear chosen bits.~L28
+Deferred interrupt handling~The ISR acknowledges and signals. A normal task handles long work after the scheduler dispatches it.~L15, L28
+Binary vs. counting semaphore~A binary semaphore records an available signal or token. A counting semaphore can retain multiple units up to its limit.~L13–14, L28
+Mutex ownership~A task takes the mutex while using a shared resource and releases it when done. A task mutex is not the ISR signaling mechanism.~L13–14
+Priority inversion~A high-priority task waits for a lock held by a low-priority task. A medium-priority task can preempt the owner and delay the release.~L14~inherit
+Priority inheritance~The mutex owner can temporarily run at the waiting higher priority so it can finish and release the lock sooner.~L14
+Atomicity vs. volatile~Atomic means other work cannot observe or interrupt the operation partway in the relevant way. Volatile only changes compiler treatment of accesses.~L12–13, L26
+# MCU memory and allocation
+.text and .rodata~.text contains code and .rodata contains read-only data. On the course MCU they normally live in code Flash.~L24, L34
+.data vs. .bss~.data holds initialized writable globals or statics copied into RAM at startup. .bss holds writable globals or statics initialized to zero.~L24~memory
+Stack vs. heap~A stack holds active function frames and saved context. A heap holds blocks requested at runtime that last until freed, if the allocator supports it.~L24–25
+Per-task stack~Each FreeRTOS task has its own stack, separate from the TCB. Local arrays, nested calls and saved context all consume its space.~L24–25
+Stack units~xTaskCreate stack depth counts StackType_t entries. On a port with four-byte entries, depth 192 reserves 768 bytes for stack.~L9, L25
+Static vs. dynamic RTOS allocation~Static creation uses storage supplied by the application. Dynamic creation requests storage from the configured FreeRTOS allocator.~L24–25
+pvPortMalloc and vPortFree~The FreeRTOS allocation and release functions. Whether a block can be freed depends on the configured heap scheme.~L24–25
+External fragmentation~Free memory is scattered into small holes. A request can fail even when the summed free bytes exceed the request.~L24–25
+Coalescing~The allocator combines adjacent free blocks so they can serve a larger later request. It cannot combine holes separated by a live block.~L24–25
+heap_1~Allocates but does not free. It suits objects created once and kept for the lifetime of the program.~L24–25
+heap_2~Allocates and frees but does not merge adjacent free blocks, so varied block sizes can fragment the heap.~L24–25
+heap_3~Wraps the C library allocator. Timing and fragmentation depend on that underlying allocator.~L24–25
+heap_4~Allocates and frees in one heap and merges adjacent free blocks.~L24–25~heap
+heap_5~Extends the coalescing approach to multiple configured, noncontiguous memory regions.~L24–25
+Allocation failure~Check the returned pointer or handle before use. Possible causes include an exhausted heap and a largest free block smaller than the request.~L24–26
+Stack high-water mark~The smallest amount of unused stack observed so far, usually in stack units. A low value means little tested margin.~L25~stack
+Stack overflow check levels~The lecture's basic check compares the saved stack pointer at task switches. The stronger check also looks for a changed boundary pattern.~L25–26~overflow
+Why a stack check can miss an overflow~A check runs only at certain times. Some brief or noncontiguous overwrites may escape detection. Exercise worst-case call paths.~L25–26
+MPU vs. bounds check~An MPU blocks disallowed memory-region accesses. A software bounds check stops an index from reaching the wrong element within an otherwise legal region.~L26~mpu
+MemManage, BusFault and HardFault~MemManage can report an MPU violation. BusFault can report a failed bus access. A fault can escalate to HardFault if it cannot be handled normally.~L26
+Alignment and padding~Some data types work best or require addresses aligned to a boundary. A compiler can insert struct padding, so use sizeof for queue item sizes.~L24, L27
+`
+  },
+  {
+    id:'cpu', short:'CPU scheduling', title:'CPU scheduling algorithms',
+    description:'Choose the next job, read timing diagrams, and check deadlines.',
+    text:`# Reading a schedule
+Task vs. job~A task describes recurring work. A job is one released instance of that work.~L31–33
+Release time~The time a job becomes eligible to run. It cannot use the CPU before release.~L31–32
+Execution time and WCET~Execution time is CPU time the job actually needs. Worst-case execution time (WCET) is the upper bound used for planning.~L32–33
+Period vs. deadline~Period T is the time between releases. Relative deadline D is the time allowed from release to finish.~L32–33
+Relative vs. absolute deadline~Relative deadline D is a duration. Absolute deadline d = release time + D. A job released at 4 with D=5 must finish by time 9.~L32–33~edf
+Implicit, constrained and arbitrary deadlines~Implicit means D=T. Constrained means D≤T. An arbitrary-deadline model can also allow D>T.~L32–33
+Preemption~The scheduler interrupts a running job so another can run. The interrupted job keeps its remaining work.~L31–32
+Nonpreemptive scheduling~Once dispatched, a CPU burst runs until it finishes or blocks. A new Ready job does not automatically take over.~L31–32
+Cooperative scheduling~Tasks give up the CPU by yielding or blocking. A long-running task can delay a higher-priority Ready task until it cooperates.~L32
+Context-switch cost~Switching work uses CPU time to save and restore state. If the question says to ignore this cost, place execution blocks back to back.~L31
+Dispatch~Choose a Ready job to use the CPU. Mark the CPU idle if no jobs are Ready.~L31–32
+# General CPU scheduling
+FCFS~First-come, first-served. Run Ready jobs in arrival order, normally without preemption.~L31
+Convoy effect~A long job at the head of an FCFS queue keeps several short jobs waiting behind it.~L31
+SJF~Shortest job first. When the current burst ends, choose the shortest next burst among the jobs that have already arrived.~L31
+SRTF~Shortest remaining time first. Recheck on arrival and preempt if a Ready job has less work left than the running one.~L31
+SJF vs. SRTF example~A has 4 ms left when B arrives needing 1 ms. Nonpreemptive SJF lets A finish. SRTF switches to B.~L31~rr
+Round robin~Give each Ready job a time slice. If it still has work when the slice expires, put it at the back of the Ready queue.~L31–32
+Round-robin example~A needs 4 ms, B needs 3 ms, and both arrive at zero. With quantum 2 and A first: A 0–2, B 2–4, A 4–6, B 6–7.~L31
+Time quantum trade-off~A small quantum usually improves responsiveness but increases switching. A very large quantum makes round robin behave like FCFS.~L31
+Fixed-priority preemptive scheduling~Each task keeps an assigned priority. Run the highest-priority Ready task and preempt when a strictly higher-priority task becomes Ready.~L32~policy
+FreeRTOS and equal priorities~With time slicing enabled, Ready tasks at the same priority can take turns. A continuously Ready higher-priority task can still starve lower ones.~L10, L32
+Starvation~A Ready job waits indefinitely because the policy keeps choosing other work. Aging can raise a long-waiting job's priority in systems that use it.~L31
+Response time in general scheduling metrics~From arrival to the first time the job gets CPU: first start − arrival.~L31~metrics
+Turnaround time~Total time from arrival to completion: completion − arrival.~L31
+Waiting time for a CPU-only job~Total time Ready but off the CPU. In a single-burst example, waiting = turnaround − CPU service time.~L31
+Worked scheduling metrics~Arrive at 2, start at 5, use 4 units and finish at 11. Response = 3, turnaround = 9, waiting = 5.~L31
+Throughput vs. utilization~Throughput counts jobs completed per unit time. CPU utilization is the fraction of time the CPU is busy.~L31
+# Real-time scheduling and schedulability
+RMS~Rate monotonic scheduling gives higher fixed priority to a shorter period. Its standard optimality result assumes independent periodic tasks and D=T.~L32–33~rms
+DMS~Deadline monotonic scheduling gives higher fixed priority to a shorter relative deadline. It is used for the constrained-deadline fixed-priority model.~L32–33
+RMS vs. DMS example~A has T=10, D=3. B has T=6, D=6. RMS ranks B first by period. DMS ranks A first by relative deadline.~L32–33
+EDF~Earliest deadline first runs the Ready job with the earliest absolute deadline. Priorities can change as jobs arrive and complete.~L32–33
+EDF calculation~A releases at t=2 with D=6, so d=8. B releases at t=4 with D=3, so d=7. If both are Ready at 4, run B.~L32–33
+Least laxity first (LLF)~Choose the Ready job with the least slack: absolute deadline − current time − remaining execution. L32 lists this as a real-time policy.~L32
+CPU utilization for periodic work~Add C/T over all tasks. If C/T values are 1/4 and 2/5, total U is 0.65 or 65%.~L32–33
+U greater than 1~The task set demands more CPU than one core can supply over time, regardless of the algorithm in the basic single-core model.~L33
+EDF utilization rule~For independent preemptible periodic jobs on one core with D=T and negligible overhead, EDF is feasible if U≤1.~L32–33
+Liu–Layland RMS bound~For n tasks in the implicit-deadline model, U≤n(2^(1/n)−1) guarantees RMS can schedule them. The bound is about 82.8% for two tasks and 78.0% for three.~L33~rta
+When RMS is above the utilization bound~The test is inconclusive. The task set can still be schedulable. Check per-task response-time analysis under the course model.~L33
+Harmonic periods~Longer periods are integer multiples of shorter ones. In the basic D=T model, harmonically related tasks can reach 100% utilization under RMS.~L33
+Critical instant~In the basic fixed-priority model the worst case starts when a job releases at the same time as every higher-priority task.~L33
+Response time in RTA~In schedulability analysis, response time is release to completion. Compare the worst-case value Rᵢ with the task deadline Dᵢ.~L33
+Fixed-priority RTA recurrence~Start R = Cᵢ when blocking is zero. Repeat Rnext = Cᵢ + Σ ceil(R/Tⱼ) Cⱼ over higher-priority tasks j. Stop when it converges or exceeds Dᵢ.~L33
+Why round up in RTA?~A higher-priority task can release at the start of the window and again whenever its period fits. ceil(R/T) counts the possible jobs in that window.~L33
+Worked RTA iteration~Lower task C=5. A higher task has C=2 and T=5. Iterate 5 → 7 → 9 → 9, so the worst-case response is 9 time units.~L33
+Worked RMS timeline~A has C=1, T=D=3. B has C=3, T=D=6. Both release at 0. From 0 to 6, unit slots are A, B, B, A, B, idle.~L32–33
+What changes at a release boundary?~Add newly released jobs to the Ready set. Compare their priorities or deadlines with the current job and keep the current job's remaining time if it is preempted.~L31–33
+`
+  }
+];
+
+export const sections = decks.map(({text,...deck}, index) => {
+  let group = '';
+  const cards = [];
+  for (const line of text.trim().split('\n')) {
+    if (line.startsWith('# ')) {
+      group = line.slice(2);
+      continue;
+    }
+    const [term, definition, source, legacy] = line.split('~');
+    const slug = term.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    cards.push({id:deck.id+'-'+slug, term, definition, source, legacy, group});
+  }
+  return {...deck, number:index+1, cards};
+});

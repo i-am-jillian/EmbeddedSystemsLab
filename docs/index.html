@@ -3,22 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101b2c">
-<title>Embedded Systems Lab · CSE 321</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<meta name="theme-color" content="#f7f7fc">
+<title>CSE 321 Flashcards</title>
+<link rel="stylesheet" href="./flashcards.css">
+<script type="module" src="./flashcards.mjs"></script>
 </head>
 <body>
-<header class="top"><div class="shell masthead">
-<a class="brand" href="#home"><span class="chip" aria-hidden="true">▦</span><span>Embedded Systems Lab<small>CSE 321</small></span></a>
-<nav aria-label="Study sections">
-
-<a href="#home">Exam topics</a><a href="#flashcards">Flashcards</a><a href="#mock">Mock Final</a>
-<details class="tool-menu"><summary>Study tools</summary><div class="tool-links">
-<a href="#evaluation">Evaluation</a><a href="#practice">Practice Problems</a><a href="#labs">Simulations</a><a href="#progress">Progress</a>
-</div></details>
-</nav></div></header>
-<main id="app" class="shell" tabindex="-1"></main>
-<footer class="shell">CSE 321 · Progress stays in this browser</footer>
+<header class="topbar">
+  <div class="shell topbar-inner"><a class="brand" href="#whole"><span class="logo" aria-hidden="true">▤</span>CSE 321 <span>Flashcards</span></a></div>
+</header>
+<div class="shell layout">
+  <aside class="sidebar"><h2>Exam topics</h2><nav id="decks" aria-label="Exam topics"></nav></aside>
+  <main id="app" tabindex="-1"></main>
+</div>
 </body>
 </html>
