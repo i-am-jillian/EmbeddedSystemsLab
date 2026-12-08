@@ -3,14 +3,27 @@ import { sections } from '../docs/cards.mjs';
 import { emptyProgress, moveIndex, readProgress, saveProgress } from '../docs/progress.mjs';
 
 assert.deepEqual(sections.map(s=>s.id),['whole','tta','protocols','freertos','cpu']);
-assert.deepEqual(sections.map(s=>s.cards.length),[68,44,34,89,46]);
+assert.deepEqual(sections.map(s=>s.cards.length),[68,44,34,89,57]);
 const cards=sections.flatMap(s=>s.cards);
-assert.equal(cards.length,281);
+assert.equal(cards.length,292);
 assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
 assert.ok(cards.every(c=>c.term && c.definition && c.group && c.source));
 for(const pattern of [/RMS/,/DMS/,/EDF/,/RTA recurrence/,/FCFS/,/SRTF/,/Round robin/,/Waiting time/]) {
   assert.ok(sections[4].cards.some(c=>pattern.test(c.term)),String(pattern));
 }
+const q5=sections[4];
+const q5Groups={
+  'How the CPU switches tasks':['CPU scheduler','Ready, Running and Blocked','Context switch','Context-switch cost','Preemption','Nonpreemptive scheduling','Cooperative scheduling','Fixed vs. dynamic priority'],
+  'General-purpose algorithms':['FCFS','Convoy effect','SJF','SRTF','Priority scheduling','Round robin','Starvation','Time quantum and time-slicing','FreeRTOS and equal priorities','Multilevel feedback queue (MLFQ)'],
+  'Real-time algorithms':['RMS','DMS','EDF','Relative vs. absolute deadline','Least laxity first (LLF)'],
+  'Metrics and schedulability':['Release time','CPU burst, service time and remaining time','Waiting time for a CPU-only job','Response time in general scheduling metrics','Turnaround time','Throughput vs. utilization','Schedulability','Critical instant','Interference','Liu–Layland RMS bound','Response time in RTA'],
+  'Worked scheduling practice':['Worked scheduling metrics','Worked RTA iteration','Worked RMS timeline'],
+};
+assert.deepEqual([...new Set(q5.cards.map(c=>c.group))],Object.keys(q5Groups));
+for(const [group,terms] of Object.entries(q5Groups)) {
+  for(const term of terms) assert.ok(q5.cards.some(c=>c.group===group&&c.term===term),group+': '+term);
+}
+assert.match(q5.cards.find(c=>c.term==='Response time in general scheduling metrics').definition,/first response.*release to completion/);
 const q2=sections[1];
 const q2Groups={
   'How the scheduler works':['Time-triggered architecture (TTA)','Event-triggered execution','Static schedule','Static cyclic executive','Dispatch','Non-preemptive execution','Determinism'],
@@ -49,4 +62,4 @@ migrated.last.whole=cards[0].id;
 saveProgress(store,migrated);
 assert.deepEqual(readProgress(store,sections),migrated);
 assert.deepEqual(JSON.parse(store.getItem('cse321.embedded-systems-lab.v1')).history,['keep']);
-console.log('281 cards in five decks, references and CPU scheduling topics present. Tested navigation and legacy/local progress.');
+console.log('292 cards in five decks, references and CPU scheduling topics present. Tested navigation and legacy/local progress.');

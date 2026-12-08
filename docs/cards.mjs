@@ -270,56 +270,69 @@ vApplicationStackOverflowHook~The callback FreeRTOS invokes when an enabled stac
   },
   {
     id:'cpu', short:'CPU scheduling', title:'CPU scheduling algorithms',
-    description:'Choose the next job, read timing diagrams, and check deadlines.',
-    text:`# Reading a schedule
+    description:'Learn who runs next, then check response times and deadlines.',
+    text:`# How the CPU switches tasks
+CPU scheduler~Chooses which eligible task gets the CPU next.~L31–32
+Ready, Running and Blocked~Ready means eligible for the CPU. Running means executing now. Blocked means waiting for an event, a resource or a delay to end.~L9–10, L32
+Context switch~The OS saves the task that is leaving the CPU and restores the saved state of the task that is taking over.~L10, L31
+Context-switch cost~Saving and restoring task state takes CPU time. This is context-switch overhead.~L31
+Preemption~The scheduler interrupts a running job to let another job run. The interrupted job can resume with its remaining work.~L31–32
+Nonpreemptive scheduling~A running job keeps the CPU until its burst ends or it blocks. A newly Ready job must wait.~L31–32
+Cooperative scheduling~A task gives up the CPU by blocking, finishing or explicitly yielding. Yielding gives the scheduler a chance to choose another eligible task.~L32
+Fixed vs. dynamic priority~With fixed priority, each task keeps its assigned rank. With dynamic priority, the order can change while the system runs, such as when a job with an earlier deadline arrives.~L32
+Dispatch~Choose a Ready job to use the CPU. Mark the CPU idle if no jobs are Ready.~L31–32
+# General-purpose algorithms
+FCFS~First-come, first-served. Run the job that entered the Ready queue first.~L31
+Convoy effect~A long job at the front of the FCFS queue can hold up several shorter jobs.~L31
+SJF~Shortest job first. Pick the Ready job with the shortest next CPU burst. In nonpreemptive SJF, the running job keeps its turn until the burst ends or it blocks.~L31
+SRTF~Shortest remaining time first, also called SRT. Pick the Ready job with the least CPU time left. A new short job can preempt the current one.~L31
+Priority scheduling~Run the highest-priority Ready job. A higher-priority arrival can take over in the preemptive version. In the nonpreemptive version it waits for the current burst to finish or block.~L31
+Fixed-priority preemptive scheduling~Each task keeps an assigned priority. Run the highest-priority Ready task and preempt when a strictly higher-priority task becomes Ready.~L32~policy
+Round robin~Each Ready job gets up to one time quantum. When its slice ends, a job with work left goes to the back of the Ready queue.~L31–32
+Time quantum and time-slicing~A quantum or time slice is the maximum CPU time per turn. Time-slicing rotates the CPU among eligible peers.~L31–32
+Time quantum trade-off~A small quantum usually improves responsiveness but increases switching. A very large quantum makes round robin behave like FCFS.~L31
+FreeRTOS and equal priorities~With time-slicing enabled, FreeRTOS can rotate among Ready tasks at the same priority. This does not give lower-priority tasks a turn while higher-priority work stays Ready.~L10, L32
+Starvation~A Ready job can keep getting passed over. For example, a low-priority task can wait indefinitely as new higher-priority work arrives.~L31
+Multilevel feedback queue (MLFQ)~Moves jobs between priority queues based on how they use the CPU. L32 mentions it as a general-purpose policy.~L32
+# Real-time algorithms
+Relative vs. absolute deadline~A relative deadline is the time allowed after release. An absolute deadline is the finish-by point on the shared timeline. DMS uses the allowance. EDF uses the finish-by time.~L32–33~edf
+RMS~Rate monotonic scheduling gives fixed priority to the task with the shortest period. That task releases most often. The class model assumes deadline equals period.~L32–33~rms
+DMS~Deadline monotonic scheduling gives fixed priority to the task with the shortest relative deadline. A task can have to finish before its next release.~L32–33
+EDF~Earliest deadline first runs the Ready job with the earliest absolute deadline. If a new job has an earlier deadline, it can preempt. Its priority is dynamic.~L32–33
+Least laxity first (LLF)~Run the Ready job with the least time to spare before missing its deadline. Laxity is deadline minus current time minus remaining CPU work. L32 mentions this policy.~L32
+Implicit, constrained and arbitrary deadlines~Implicit means D=T. Constrained means D≤T. An arbitrary-deadline model can also allow D>T.~L32–33
+What changes at a release boundary?~Add newly released jobs to the Ready set. Compare their priorities or deadlines with the current job and keep the current job's remaining time if it is preempted.~L31–33
+# Metrics and schedulability
 Task vs. job~A task describes recurring work. A job is one released instance of that work.~L31–33
-Release time~The time a job becomes eligible to run. It cannot use the CPU before release.~L31–32
+Release time~Arrival or release is when a job becomes eligible to run. It can wait in the Ready queue before starting.~L31–32
+CPU burst, service time and remaining time~A CPU burst is a stretch of work that needs CPU time. Service time is the CPU time used to execute the work. Remaining time is how much CPU work the job still needs.~L31
 Execution time and WCET~Execution time is CPU time the job actually needs. Worst-case execution time (WCET) is the upper bound used for planning.~L32–33
 Period vs. deadline~Period T is the time between releases. Relative deadline D is the time allowed from release to finish.~L32–33
-Relative vs. absolute deadline~Relative deadline D is a duration. Absolute deadline d = release time + D. A job released at 4 with D=5 must finish by time 9.~L32–33~edf
-Implicit, constrained and arbitrary deadlines~Implicit means D=T. Constrained means D≤T. An arbitrary-deadline model can also allow D>T.~L32–33
-Preemption~The scheduler interrupts a running job so another can run. The interrupted job keeps its remaining work.~L31–32
-Nonpreemptive scheduling~Once dispatched, a CPU burst runs until it finishes or blocks. A new Ready job does not automatically take over.~L31–32
-Cooperative scheduling~Tasks give up the CPU by yielding or blocking. A long-running task can delay a higher-priority Ready task until it cooperates.~L32
-Context-switch cost~Switching work uses CPU time to save and restore state. If the question says to ignore this cost, place execution blocks back to back.~L31
-Dispatch~Choose a Ready job to use the CPU. Mark the CPU idle if no jobs are Ready.~L31–32
-# General CPU scheduling
-FCFS~First-come, first-served. Run Ready jobs in arrival order, normally without preemption.~L31
-Convoy effect~A long job at the head of an FCFS queue keeps several short jobs waiting behind it.~L31
-SJF~Shortest job first. When the current burst ends, choose the shortest next burst among the jobs that have already arrived.~L31
-SRTF~Shortest remaining time first. Recheck on arrival and preempt if a Ready job has less work left than the running one.~L31
-SJF vs. SRTF example~A has 4 ms left when B arrives needing 1 ms. Nonpreemptive SJF lets A finish. SRTF switches to B.~L31~rr
-Round robin~Give each Ready job a time slice. If it still has work when the slice expires, put it at the back of the Ready queue.~L31–32
-Round-robin example~A needs 4 ms, B needs 3 ms, and both arrive at zero. With quantum 2 and A first: A 0–2, B 2–4, A 4–6, B 6–7.~L31
-Time quantum trade-off~A small quantum usually improves responsiveness but increases switching. A very large quantum makes round robin behave like FCFS.~L31
-Fixed-priority preemptive scheduling~Each task keeps an assigned priority. Run the highest-priority Ready task and preempt when a strictly higher-priority task becomes Ready.~L32~policy
-FreeRTOS and equal priorities~With time slicing enabled, Ready tasks at the same priority can take turns. A continuously Ready higher-priority task can still starve lower ones.~L10, L32
-Starvation~A Ready job waits indefinitely because the policy keeps choosing other work. Aging can raise a long-waiting job's priority in systems that use it.~L31
-Response time in general scheduling metrics~From arrival to the first time the job gets CPU: first start − arrival.~L31~metrics
+Response time in general scheduling metrics~In Lecture 31, measure arrival to the first response, often the first time the job runs. In Lecture 33 RTA, measure release to completion.~L31~metrics
+Waiting time for a CPU-only job~Add all the time the job spends Ready and off the CPU, including waits after preemption. For a single CPU burst, waiting = turnaround − CPU service time.~L31
 Turnaround time~Total time from arrival to completion: completion − arrival.~L31
-Waiting time for a CPU-only job~Total time Ready but off the CPU. In a single-burst example, waiting = turnaround − CPU service time.~L31
-Worked scheduling metrics~Arrive at 2, start at 5, use 4 units and finish at 11. Response = 3, turnaround = 9, waiting = 5.~L31
-Throughput vs. utilization~Throughput counts jobs completed per unit time. CPU utilization is the fraction of time the CPU is busy.~L31
-# Real-time scheduling and schedulability
-RMS~Rate monotonic scheduling gives higher fixed priority to a shorter period. Its standard optimality result assumes independent periodic tasks and D=T.~L32–33~rms
-DMS~Deadline monotonic scheduling gives higher fixed priority to a shorter relative deadline. It is used for the constrained-deadline fixed-priority model.~L32–33
-RMS vs. DMS example~A has T=10, D=3. B has T=6, D=6. RMS ranks B first by period. DMS ranks A first by relative deadline.~L32–33
-EDF~Earliest deadline first runs the Ready job with the earliest absolute deadline. Priorities can change as jobs arrive and complete.~L32–33
-EDF calculation~A releases at t=2 with D=6, so d=8. B releases at t=4 with D=3, so d=7. If both are Ready at 4, run B.~L32–33
-Least laxity first (LLF)~Choose the Ready job with the least slack: absolute deadline − current time − remaining execution. L32 lists this as a real-time policy.~L32
-CPU utilization for periodic work~Add C/T over all tasks. If C/T values are 1/4 and 2/5, total U is 0.65 or 65%.~L32–33
+Throughput vs. utilization~Throughput is jobs finished per unit time. Utilization is the fraction of available CPU time used or required.~L31
+Schedulability~Whether every job can meet its deadline under the selected policy and assumptions.~L32–33
+Critical instant~In the basic fixed-priority model, a task’s worst case occurs when it releases at the same time as all higher-priority tasks.~L33
+Interference~Higher-priority jobs can use CPU time while a lower-priority job waits, delaying its completion. That higher-priority work is interference.~L33
+Liu–Layland RMS bound~A quick utilization test for RMS. Passing guarantees deadlines under the class assumptions. If the task set is above the bound, the test gives no verdict.~L33~rta
+When RMS is above the utilization bound~The test is inconclusive. The task set can still be schedulable. Check per-task response-time analysis under the course model.~L33
+Response time in RTA~RTA computes worst-case time from release to completion. Check each task’s worst-case response time against its relative deadline.~L33
+Harmonic periods~Longer periods are integer multiples of shorter ones. In the basic D=T model, harmonically related tasks can reach 100% utilization under RMS.~L33
 U greater than 1~The task set demands more CPU than one core can supply over time, regardless of the algorithm in the basic single-core model.~L33
 EDF utilization rule~For independent preemptible periodic jobs on one core with D=T and negligible overhead, EDF is feasible if U≤1.~L32–33
-Liu–Layland RMS bound~For n tasks in the implicit-deadline model, U≤n(2^(1/n)−1) guarantees RMS can schedule them. The bound is about 82.8% for two tasks and 78.0% for three.~L33~rta
-When RMS is above the utilization bound~The test is inconclusive. The task set can still be schedulable. Check per-task response-time analysis under the course model.~L33
-Harmonic periods~Longer periods are integer multiples of shorter ones. In the basic D=T model, harmonically related tasks can reach 100% utilization under RMS.~L33
-Critical instant~In the basic fixed-priority model the worst case starts when a job releases at the same time as every higher-priority task.~L33
-Response time in RTA~In schedulability analysis, response time is release to completion. Compare the worst-case value Rᵢ with the task deadline Dᵢ.~L33
+# Worked scheduling practice
+SJF vs. SRTF example~A has 4 ms left when B arrives needing 1 ms. Nonpreemptive SJF lets A finish. SRTF switches to B.~L31~rr
+Round-robin example~A needs 4 ms, B needs 3 ms, and both arrive at zero. With quantum 2 and A first: A 0–2, B 2–4, A 4–6, B 6–7.~L31
+Worked scheduling metrics~Arrive at 2, start at 5, use 4 units and finish at 11. Response = 3, turnaround = 9, waiting = 5.~L31
+RMS vs. DMS example~A has T=10, D=3. B has T=6, D=6. RMS ranks B first by period. DMS ranks A first by relative deadline.~L32–33
+EDF calculation~A releases at t=2 with D=6, so d=8. B releases at t=4 with D=3, so d=7. If both are Ready at 4, run B.~L32–33
+CPU utilization for periodic work~Add C/T over all tasks. If C/T values are 1/4 and 2/5, total U is 0.65 or 65%.~L32–33
+Liu–Layland bound calculation~For n tasks with implicit deadlines, the RMS bound is n(2^(1/n)−1). It is about 82.8% for two tasks and 78.0% for three. Falling above it means use a stronger test.~L33
 Fixed-priority RTA recurrence~Start R = Cᵢ when blocking is zero. Repeat Rnext = Cᵢ + Σ ceil(R/Tⱼ) Cⱼ over higher-priority tasks j. Stop when it converges or exceeds Dᵢ.~L33
 Why round up in RTA?~A higher-priority task can release at the start of the window and again whenever its period fits. ceil(R/T) counts the possible jobs in that window.~L33
 Worked RTA iteration~Lower task C=5. A higher task has C=2 and T=5. Iterate 5 → 7 → 9 → 9, so the worst-case response is 9 time units.~L33
 Worked RMS timeline~A has C=1, T=D=3. B has C=3, T=D=6. Both release at 0. From 0 to 6, unit slots are A, B, B, A, B, idle.~L32–33
-What changes at a release boundary?~Add newly released jobs to the Ready set. Compare their priorities or deadlines with the current job and keep the current job's remaining time if it is preempted.~L31–33
 `
   }
 ];

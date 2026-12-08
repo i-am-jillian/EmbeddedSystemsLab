@@ -54,15 +54,17 @@ Lectures 24–28, with task and synchronization prerequisites from Lectures 9, 1
 
 ## Q5 · CPU scheduling algorithms
 
-Choose the next job, read timing diagrams, and check deadlines.
+Review which job each policy chooses, then practice reading timelines and checking response times.
 
 | Subtopic | Cards | Representative terms |
 |---|---:|---|
-| Reading a schedule | 11 | Task vs. job, Release time, Execution time and WCET, Period vs. deadline |
-| General CPU scheduling | 16 | FCFS, Convoy effect, SJF, SRTF |
-| Real-time scheduling and schedulability | 19 | RMS, DMS, RMS vs. DMS example, EDF |
+| How the CPU switches tasks | 9 | Ready, Running and Blocked, context switch, preemption, fixed vs. dynamic priority |
+| General-purpose algorithms | 12 | FCFS, SJF, SRTF, round robin, priority scheduling, time slices |
+| Real-time algorithms | 7 | RMS, DMS, EDF, LLF, relative and absolute deadlines |
+| Metrics and schedulability | 18 | Waiting, turnaround and response time, critical instant, interference, RMS bound and RTA |
+| Worked scheduling practice | 11 | Timeline tracing, CPU utilization, deadline checks, response-time iteration |
 
-Lectures 31–33, with equal-priority FreeRTOS behavior from Lecture 10. Includes FCFS, SJF, SRTF, round robin, fixed priority, RMS, DMS, EDF, utilization and RTA.
+Lectures 31–33 and Jill's Q5 checklist, with prerequisites from Lectures 9–10. LLF and MLFQ are overview terms. The worked real-time examples focus on RMS, DMS and EDF. The cards distinguish first-response timing in L31 from release-to-completion timing in L33.
 
 ## Scope
 
